@@ -6,6 +6,7 @@ aparece en pantalla:
     pintar()               ← lo llama app.py con la SA elegida en el selector
       ├─ _cuadro_actividades()   Cuadro 1: una fila por actividad
       ├─ _cuadro_pesos()         Cuadro 2: una fila por indicador y actividad
+      │                          (plegable y filtrable por instrumento)
       └─ _cuadro_cuaderno()      Cuadro 3: vista en el cuaderno (iDoceo / Additio)
 
 Los cálculos (%, factores…) no están aquí sino en
@@ -183,6 +184,15 @@ def _titulo(n: int, texto: str, sub: str) -> None:
           f'<div class="act-sub">{escape(sub)}</div>')
 
 
+def _instrumentos_sa(d: dict) -> list[str]:
+    """Instrumentos que tiene algún indicador de la SA, en el orden del catálogo."""
+    catalogo = [str(x) for x in st.session_state.get("il_aux", {}).get("IE", []) if x]
+    return sorted(
+        dict.fromkeys(str(r["IE"]) for r in d["ils_sa"] if r.get("IE")),
+        key=lambda ie: catalogo.index(ie) if ie in catalogo else len(catalogo),
+    )
+
+
 def _instrumento(texto) -> str:
     return f'<span class="act-ie">{escape(str(texto))}</span>' if texto else "—"
 
@@ -323,12 +333,8 @@ def _cuadro_actividades(d: dict) -> None:
     ss = st.session_state
     il_info = d["il_info"]
     # Instrumentos a elegir: solo los que tiene algún indicador de la SA (con
-    # otro no habría ningún indicador que elegir), en el orden del catálogo.
-    catalogo = [str(x) for x in ss.get("il_aux", {}).get("IE", []) if x]
-    ies = sorted(
-        dict.fromkeys(str(r["IE"]) for r in d["ils_sa"] if r.get("IE")),
-        key=lambda ie: catalogo.index(ie) if ie in catalogo else len(catalogo),
-    )
+    # otro no habría ningún indicador que elegir).
+    ies = _instrumentos_sa(d)
 
     def etiqueta_il(il: str) -> str:
         """«1.2.1 · texto del indicador» (lo que se ve en el selector)."""
@@ -420,20 +426,58 @@ def _cuadro_actividades(d: dict) -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 # Cuadro 2 · Peso de las actividades dentro de cada indicador
 # ─────────────────────────────────────────────────────────────────────────────
+def _plegar_pesos() -> None:
+    ss = st.session_state
+    ss.pa_pesos_abierto = not ss.get("pa_pesos_abierto", True)
+
+
+def _al_filtrar_pesos() -> None:
+    st.session_state.pa_pesos_ie = st.session_state.get("paact_filtro_ie")
+
+
 def _cuadro_pesos(d: dict) -> None:
     ss = st.session_state
+    abierto = ss.get("pa_pesos_abierto", True)
 
-    _titulo(2, "Peso de cada actividad en su indicador",
-            "Solo se escribe la columna «Peso». Si un indicador se evalúa en varias "
-            "actividades, su peso se reparte en proporción (pesos 2 y 1 → 66,67 % y 33,33 %); "
-            "si prefieres trabajar en %, pon pesos que sumen 100. El factor es el que se pone en "
-            "iDoceo o Additio.")
+    c_titulo, c_boton = st.columns([8, 1.3], vertical_alignment="center")
+    with c_titulo:
+        _titulo(2, "Peso de cada actividad en su indicador",
+                "Solo se escribe la columna «Peso». Si un indicador se evalúa en varias "
+                "actividades, su peso se reparte en proporción (pesos 2 y 1 → 66,67 % y 33,33 %); "
+                "si prefieres trabajar en %, pon pesos que sumen 100. El factor es el que se pone en "
+                "iDoceo o Additio." if abierto else "")
+    c_boton.button(
+        "Plegar" if abierto else "Desplegar", key="paact_plegar",
+        icon=":material/expand_less:" if abierto else ":material/expand_more:",
+        on_click=_plegar_pesos,
+    )
+    if not abierto:
+        # Plegado no se deben perder de vista los repartos sin terminar
+        n = sum(r["IL"] in d["pendientes"] for r in d["ils_sa"])
+        if n:
+            _html('<div class="act-sub"><span class="pa-tag warn">Faltan pesos</span> '
+                  + (f"en {n} indicadores.</div>" if n > 1 else "en 1 indicador.</div>"))
+        return
+
+    # Filtro por instrumento. Se guarda aparte de la key del widget porque
+    # Streamlit olvida la de un widget que no se pinta (cuadro plegado). Si la
+    # SA elegida no tiene ese instrumento, se ven todos.
+    opciones = ["Todos"] + _instrumentos_sa(d)
+    filtro = ss.get("pa_pesos_ie")
+    if filtro not in opciones:
+        filtro = "Todos"
+    ss.paact_filtro_ie = filtro
+    st.pills("Instrumento de evaluación", opciones, key="paact_filtro_ie",
+             on_change=_al_filtrar_pesos)
+
     _cabecera(2, ANCHOS_PESOS,
               ["Actividad", "Peso", "%", "% prog.", "% SA", "Factor"], desde_num=2)
 
     # Un bloque por indicador de la SA: su código, su texto (plegado) y su
     # instrumento arriba y, debajo, una fila por cada actividad que lo evalúa.
     for n, r in enumerate(d["ils_sa"]):
+        if filtro != "Todos" and str(r.get("IE") or "") != filtro:
+            continue
         il = r["IL"]
         enlaces = d["enlaces"].get(il, [])        # [(actividad, enlace)] de este IL
         pendiente = il in d["pendientes"]
