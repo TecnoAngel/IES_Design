@@ -573,6 +573,7 @@ def _cargar_estado(estado: dict, nombre: str) -> None:
     ss.il_aux = curm["aux"]
     ss.il_categorias = categorias_def.normalizar(estado.get("categorias"))
     ss.elementos = curm["elementos"]
+    ss.ajuste = estado.get("ajuste") or {}  # restricciones de «Ajuste de pesos»
 
     ss.pa_datos = {k: estado["pa_datos"].get(k, "") for k in DATOS_CAMPOS}
     ss.pa_campos_datos = list(DATOS_CAMPOS)
@@ -591,7 +592,7 @@ def _cargar_estado(estado: dict, nombre: str) -> None:
     # al cambiar de proyecto, se descartan los estados canónicos derivados
     for _k in (
         "prog_out", "sa_grid_rows", "ce_rows", "il_pending", "pa_docx", "pd_docx",
-        "consist_seen", "fam_docx", "prog_msg", "ipf_obj_df", "il_filtro_sa", "il_ocultas",
+        "consist_seen", "fam_docx", "prog_msg", "il_filtro_sa", "il_ocultas", "aj_sel",
         "pa_sa_actual", "proy_aviso",
     ):
         ss.pop(_k, None)
@@ -601,7 +602,7 @@ def _cargar_estado(estado: dict, nombre: str) -> None:
     # este proyecto, o se vuelve a proponer el reparto automático si no tiene).
     for _k in [
         k for k in list(ss.keys())
-        if k.startswith(("fam_w_", "pad_", "pasa_", "ses_tr", "ses_d", "paact_", "pa_new_", "redw_", "ilcat_"))
+        if k.startswith(("fam_w_", "pad_", "pasa_", "ses_tr", "ses_d", "paact_", "pa_new_", "redw_", "ilcat_", "aj_w_"))
         or k in ("ses_loc", "ses_loc_on")
     ]:
         ss.pop(_k, None)
@@ -800,6 +801,7 @@ def _estado_actual() -> dict:
         "ce_p": {r["CE"]: r["P"] for r in ss.get("ce_rows", [])} or dict(ss.il_ce_p),
         "il_rows": il_g,
         "categorias": ss.get("il_categorias", []),
+        "ajuste": ss.get("ajuste") or {},
         "pa_datos": dict(ss.get("pa_datos", {})),
         "pa_sa_cols": ss.get("pa_sa_cols", []),
         "pa_acts": ss.get("pa_acts", []),
@@ -1318,8 +1320,8 @@ def _calc_sesiones_por_evaluacion():
 
 
 def _ipf_cargar(p_por_ce, pil_por_il, ce_ced, ce_list):
-    """Vuelca a las tablas en sesión los pesos sugeridos por el IPF y remonta las
-    rejillas afectadas (mismo patrón que el botón «Actualizar»)."""
+    """Vuelca a las tablas en sesión los pesos calculados en «Ajuste de pesos» y
+    remonta las rejillas afectadas (mismo patrón que el botón «Actualizar»)."""
     ss = st.session_state
     if p_por_ce is not None:
         cur = {r["CE"]: r["P"] for r in ss.get("ce_rows", [])}
@@ -1349,25 +1351,17 @@ def _ipf_cargar(p_por_ce, pil_por_il, ce_ced, ce_list):
     st.rerun()
 
 
-def _ajuste_pesos_ipf(il_rows, ce_list, ce_ced, ce_p, sits):
-    """Herramienta colapsable (entre Indicadores de logro y la matriz CE×SA):
-    fija el % objetivo de cada instrumento de evaluación y, con el reparto de
-    horas como restricción, itera (IPF) hasta aproximar los pesos P de los
-    criterios y los PIL de los indicadores. No toca las tablas: el profesor
-    decide si carga la propuesta."""
-    from st_aggrid import AgGrid, GridOptionsBuilder, JsCode
-    from tools.situaciones_informe import AGGRID_GRID_CSS
-    from tools.ajuste_pesos import (
-        instrumentos_presentes,
-        reparto_horario,
-        reparto_ie_actual,
-        sugerir_pesos,
-    )
+def _ajuste_pesos(il_rows, ce_list, ce_ced, ce_p, sits):
+    """Pestaña «Ajuste de pesos»: el panel de restricciones (ui/ajuste.py) y,
+    debajo, el resumen jerárquico por categorías."""
+    from ui import ajuste as ui_ajuste
 
     ss = st.session_state
-
-    if ss.pop("ipf_msg", None):
-        st.success("Pesos cargados: las tablas y los gráficos ya están actualizados.")
+    ui_ajuste.pintar(
+        il_rows, ce_list, ce_p, sits,
+        tabla_html=_tabla_html,
+        cargar=lambda p, q: _ipf_cargar(p, q, ce_ced, ce_list),
+    )
 
     # Resumen por niveles: el orden de las categorías (de izquierda a derecha)
     # son los niveles; una a la derecha subdivide la anterior y vacía = solo la anterior.
@@ -1423,119 +1417,6 @@ def _ajuste_pesos_ipf(il_rows, ce_list, ce_ced, ce_p, sits):
                 + "</tr></thead><tbody>" + "".join(_cuerpo) + "</tbody></table>",
                 unsafe_allow_html=True,
             )
-
-    # «Ajustar por»: cualquier columna de los indicadores (instrumento,
-    # calificación, agente, SA) o categoría definida por el docente, como una
-    # tabla dinámica; además, el ajuste clásico de instrumentos con horas.
-    from ui import ajuste_categoria
-
-    _agrup, _filas_aj = ajuste_categoria.agrupaciones(
-        il_rows, ss.get("il_categorias", []), ss.get("il_aux", {}))
-    _modos = {"ie": "Instrumento y horas", **{k: c["nombre"] for k, c in _agrup.items()}}
-    if ss.get("ipf_modo") not in _modos:
-        ss.ipf_modo = "ie"
-    _modo = st.selectbox("Ajustar por", list(_modos), format_func=_modos.get, key="ipf_modo")
-    if _modo != "ie":
-        ajuste_categoria.pintar(
-            _filas_aj, ce_list, ce_p, _agrup[_modo],
-            tabla_html=_tabla_html,
-            cargar=lambda p, q: _ipf_cargar(p, q, ce_ced, ce_list),
-        )
-        return
-
-    if not reparto_horario(sits):
-        st.info("Las situaciones de aprendizaje no tienen horas.")
-        return
-
-    presentes = instrumentos_presentes(il_rows)
-    lista_ie = list(ss.get("il_aux", {}).get("IE", []))
-    ies = presentes + [ie for ie in lista_ie if ie not in presentes]
-    if not ies:
-        st.info("Todavía no hay indicadores con instrumento de evaluación asignado.")
-        return
-
-    actual = reparto_ie_actual(il_rows, ce_p)
-    if "ipf_obj_df" not in ss or list(ss.ipf_obj_df["Instrumento"]) != ies:
-        ss.ipf_obj_df = pd.DataFrame(
-            {"Instrumento": ies,
-             "Objetivo (%)": [round(actual.get(ie, 0.0), 1) for ie in ies]}
-        )
-
-    col_obj, col_sug = st.columns([1, 1], gap="large")
-
-    with col_obj:
-        st.markdown('<div class="mini-label">Distribución de pesos por instrumento (deben sumar 100 %)</div>', unsafe_allow_html=True)
-        # AgGrid y no st.data_editor: en algunos navegadores las tablas nativas
-        # de Streamlit (dibujadas en <canvas>) salían en negro.
-        # OJO: st_aggrid añade al DataFrame que recibe la columna interna
-        # «::auto_unique_id::». Como este se guarda en la sesión, a la rejilla
-        # se le da una copia (si no, a la siguiente ejecución la columna
-        # aparecía como una más, con 0, 1, 2…).
-        _obj_df = ss.ipf_obj_df.drop(columns="::auto_unique_id::", errors="ignore").copy()
-        _ogb = GridOptionsBuilder.from_dataframe(_obj_df)
-        _ogb.configure_default_column(editable=False, resizable=True, sortable=False, filter=False)
-        _ogb.configure_column("Instrumento", flex=1, minWidth=180)
-        _ogb.configure_column(
-            "Objetivo (%)", editable=True, width=120, type=["numericColumn"],
-            valueParser=JsCode(
-                "function(p){var n=parseFloat(String(p.newValue).replace(',','.'));"
-                "return isNaN(n)?0:Math.min(100,Math.max(0,Math.round(n*10)/10))}"
-            ),
-            valueFormatter=JsCode("function(p){return p.value==null?'':Number(p.value).toFixed(1)}"),
-        )
-        _ogb.configure_grid_options(rowHeight=30)
-        _og = AgGrid(
-            _obj_df, gridOptions=_ogb.build(), update_on=[("cellValueChanged", 300)],
-            allow_unsafe_jscode=True, fit_columns_on_grid_load=False, custom_css=AGGRID_GRID_CSS,
-            height=56 + 30 * len(ss.ipf_obj_df), theme="balham",
-            key="ipf_obj_grid_" + "|".join(ies),
-        )
-        ed = pd.DataFrame(_og["data"])
-        if ed.empty or "Objetivo (%)" not in ed.columns:
-            ed = ss.ipf_obj_df
-        obj = {
-            r["Instrumento"]: 0.0 if pd.isna(r["Objetivo (%)"]) else float(r["Objetivo (%)"] or 0.0)
-            for _, r in ed.iterrows()
-        }
-        suma = sum(obj.values())
-        suma_ok = abs(suma - 100) <= 0.5
-        st.caption(
-            f"Σ = {suma:.1f} %" if suma_ok
-            else f"Σ = {suma:.1f} % — deben sumar 100 % para poder cargar."
-        )
-
-    obj_ipf = {ie: v for ie, v in obj.items() if v > 0 or ie in presentes}
-    res = sugerir_pesos(il_rows, sits, obj_ipf, max_iter=1000)
-    pce, pil = res["p_por_ce"], res["pil_por_il"]
-
-    with col_sug:
-        st.markdown('<div class="mini-label">Sugerencia</div>', unsafe_allow_html=True)
-        _info = {r["IL"]: r for r in il_rows}
-        _tab_p, _tab_il = st.tabs([f"P por CE ({len(ce_list)})", f"PIL por IL ({len(pil)})"])
-        _tab_p.markdown(
-            _tabla_html(["CE", "P sugerido"], [[ce, f"{pce.get(ce, 0):g}"] for ce in ce_list],
-                        alto=260),
-            unsafe_allow_html=True,
-        )
-        _tab_il.markdown(
-            _tabla_html(
-                ["IL", "CE", "PIL sugerido"],
-                [[il, _info.get(il, {}).get("CE", ""), f"{v:g}"] for il, v in pil.items()],
-                alto=260,
-            ),
-            unsafe_allow_html=True,
-        )
-
-    b1, b2, b3, _ = st.columns([1.1, 1, 1.1, 3.8])
-    if b1.button("Cargar P y PIL", type="primary", use_container_width=True,
-                 disabled=not suma_ok, key="ipf_all"):
-        _ipf_cargar(pce, pil, ce_ced, ce_list)
-    if b2.button("Cargar solo P", use_container_width=True,
-                 disabled=not suma_ok, key="ipf_p"):
-        _ipf_cargar(pce, None, ce_ced, ce_list)
-    if b3.button("Cargar solo PIL", use_container_width=True,
-                 disabled=not suma_ok, key="ipf_pil"):
-        _ipf_cargar(None, pil, ce_ced, ce_list)
 
 
 def _abrir_dialogo_elementos(campo, titulo, row_idx, pending, items, *, cod_key="cod", desc_key="desc"):
@@ -2483,8 +2364,7 @@ if page == "Diseño de la programación":
 
         # ─── PESTAÑA: AJUSTE DE PESOS ───
         with _tab_aj:
-            st.caption("Objetivo por instrumento de evaluación + reparto horario de las situaciones.")
-            _ajuste_pesos_ipf(
+            _ajuste_pesos(
                 il_recompute(pending, ce_ced, ce_list), ce_list, ce_ced, ce_p, sits
             )
 

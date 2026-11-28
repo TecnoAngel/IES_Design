@@ -102,9 +102,16 @@ CSS = """
 
 /* Bloque de un indicador en el cuadro 2 */
 [class*="st-key-actil_"] { border: 1px solid #D6DEE8; border-radius: 8px; background: #F3F6FA; padding: 0.45rem; }
-.act-il-cab { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.1rem 0.3rem; }
+/* Cabecera del bloque: el texto del indicador va en una línea cortada con «…»;
+   al pulsarla se despliega entero (<details>, sin recargar la página). */
+.act-il-cab { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.1rem 0.3rem;
+              cursor: pointer; list-style: none; }
+.act-il-cab::-webkit-details-marker { display: none; }
+.act-il-cab::before { content: "▸"; flex: none; color: #556170; }
+details[open] > .act-il-cab::before { content: "▾"; }
+details:not([open]) > .act-il-cab .act-il-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .act-il   { flex: none; font-weight: 700; color: #fff; background: #17212E; border-radius: 6px; padding: 0.05rem 0.5rem; }
-.act-il-txt { flex: 1; font-size: 0.92rem; font-weight: 600; color: #17212E; line-height: 1.3; }
+.act-il-txt { flex: 1; min-width: 0; font-size: 0.92rem; font-weight: 600; color: #17212E; line-height: 1.3; }
 .act-il-ie { flex: none; }
 
 /* Textos de las celdas */
@@ -424,8 +431,8 @@ def _cuadro_pesos(d: dict) -> None:
     _cabecera(2, ANCHOS_PESOS,
               ["Actividad", "Peso", "%", "% prog.", "% SA", "Factor"], desde_num=2)
 
-    # Un bloque por indicador de la SA: su código, su texto y su instrumento
-    # arriba y, debajo, una fila por cada actividad que lo evalúa.
+    # Un bloque por indicador de la SA: su código, su texto (plegado) y su
+    # instrumento arriba y, debajo, una fila por cada actividad que lo evalúa.
     for n, r in enumerate(d["ils_sa"]):
         il = r["IL"]
         enlaces = d["enlaces"].get(il, [])        # [(actividad, enlace)] de este IL
@@ -437,9 +444,11 @@ def _cuadro_pesos(d: dict) -> None:
                 aviso = '<span class="pa-tag warn">Sin actividad</span>'
             elif pendiente:
                 aviso = '<span class="pa-tag warn">Faltan pesos</span>'
-            _html(f'<div class="act-il-cab"><span class="act-il">{escape(il)}</span>'
+            _html(f'<details><summary class="act-il-cab" title="Pulsa para ver el texto entero">'
+                  f'<span class="act-il">{escape(il)}</span>'
                   f'<span class="act-il-txt">{escape(str(r.get("DIL") or ""))}</span>'
-                  f'<span class="act-il-ie">{aviso} {_instrumento(r.get("IE"))}</span></div>')
+                  f'<span class="act-il-ie">{aviso} {_instrumento(r.get("IE"))}</span>'
+                  f'</summary></details>')
 
             for a, enlace in enlaces:
                 aid = a["id"]

@@ -24,6 +24,8 @@ Estado (dict)::
                            "CAT": {id_categoria: id_opcion}}]
     categorias           [{"id", "nombre", "opciones": [{"id", "nombre"}]}]  (opcional,
                          ver tools.categorias)
+    ajuste               {…} restricciones de «Ajuste de pesos» (opcional, ver
+                         tools.ajuste_pesos; va como JSON en config)
     pa_datos             {campo: valor}         (orden: DATOS_CAMPOS)
     pa_sa_cols           [{"nombre", "valores": {campo: valor}}]  una por SA
     pa_acts              [{"id", "SA", "IE", "titulo", "ils": [{"IL", "PA"}]}]
@@ -266,6 +268,7 @@ def estado_vacio(curriculo: dict) -> dict:
         "ce_p": {ce: 1 for ce in curriculo["ce_list"]},
         "il_rows": [],
         "categorias": [],
+        "ajuste": {},
         "pa_datos": datos,
         "pa_sa_cols": [],
         "pa_acts": [],
@@ -292,6 +295,16 @@ def es_version_futura(meta: dict) -> bool:
         return int(meta.get("schema_version") or 0) > int(SCHEMA_VERSION)
     except ValueError:
         return False
+
+
+def _leer_ajuste(cfg: dict) -> dict:
+    """Restricciones de «Ajuste de pesos» (JSON en ``config``; ver
+    ``tools.ajuste_pesos``). Vacío si no hay o no se entiende."""
+    try:
+        valor = json.loads(cfg.get("ajuste") or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return valor if isinstance(valor, dict) else {}
 
 
 def leer_meta(payload: bytes) -> dict:
@@ -380,6 +393,7 @@ def leer_proyecto(payload: bytes) -> dict:
             "ce_p": {ce: _num(p) or 0 for ce, p in con.execute("SELECT ce, peso FROM criterios_peso")},
             "il_rows": il_rows,
             "categorias": categorias,
+            "ajuste": _leer_ajuste(cfg),
             "pa_datos": datos,
             "pa_sa_cols": pa_sa_cols,
             "pa_acts": acts,
@@ -439,6 +453,8 @@ def guardar_proyecto(
                 cfg[f"horas_dia_{i}"] = "" if h in (None, "") else str(h)
             fl = estado.get("festivo_local")
             cfg["festivo_local"] = fl.isoformat() if fl else ""
+            if estado.get("ajuste"):
+                cfg["ajuste"] = json.dumps(estado["ajuste"], ensure_ascii=False)
             con.executemany("INSERT INTO config VALUES (?, ?)", cfg.items())
 
             vistos: set[int] = set()

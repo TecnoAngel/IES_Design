@@ -1,256 +1,185 @@
-"""Ajuste de pesos por IPF (Iterative Proportional Fitting / RAS / Sinkhorn).
+"""Ajuste de pesos con restricciones (sin pantalla; la pantalla es ``ui/ajuste.py``).
 
-Réplica en Python de la hoja ``Ajuste_Pesos_IPF`` del Excel, con convergencia
-real (se itera hasta tolerancia, no un nº fijo de veces).
+La incógnita es el **peso de cada indicador sobre la programación**
+``w = (PIL/ΣPIL del CE) · (P/ΣP)`` (en %, suman 100). Con ella, «los
+instrumentos X deben pesar un 30 %» (o lo mismo sobre cualquier columna) es una
+**ecuación lineal**, y de ``w`` salen directamente los pesos:
+``P del CE = Σ w de sus indicadores`` y ``PIL = w``.
 
-Idea: se construye una matriz SA × instrumento de evaluación sembrada con el
-recuento actual de indicadores de logro por celda y se ajusta iterativamente
-para que:
+El docente da una lista ordenada de restricciones:
 
-* la suma de cada **fila** (SA) sea su cuota horaria  (HSA / ΣHSA · 100), y
-* la suma de cada **columna** (IE) sea el % objetivo que fija el profesor
-  (deben sumar ~100; si no, se normalizan).
+* **exacta**: se cumple tal cual. Se añaden una a una (el orden es la
+  prioridad); antes de añadir cada porcentaje se calcula entre qué valores puede
+  estar con lo ya fijado, y si el pedido queda fuera es **incompatible** (se
+  deja fuera y se explica).
+* **aprox**: se cumple lo más cerca posible sin estropear las exactas; la que
+  está antes en la lista manda sobre las siguientes.
 
-Del resultado se derivan:
+Con los **grados de libertad** que sobren, los pesos quedan lo más parecidos
+posible a los actuales.
 
-* ``PIL sugerido`` de cada indicador = peso de su celda / nº de indicadores en
-  esa celda  (mínimo 1, redondeado).
-* ``P sugerido`` de cada criterio = Σ de los PIL sugeridos de sus indicadores.
+Qué se puede mover (``variables``): ``ambos`` (P y PIL), ``p`` (solo P de los
+criterios) o ``pil`` (solo el reparto de PIL dentro de cada criterio).
 
-No modifica ninguna tabla: la app enseña la propuesta y el profesor decide.
+Configuración (se guarda en el proyecto)::
+
+    {"variables": "ambos", "minimo": 20.0,
+     "restricciones": [{"col": "col:IE", "modo": "exacta",
+                        "objetivos": {"Portfolio": 30.0}}]}
+
+``minimo``: ningún indicador pesa menos de ese % del peso medio (100/nº de IL).
 """
 
 from __future__ import annotations
 
-import math
 from typing import Any
+
+import numpy as np
+from scipy.optimize import linprog, nnls
+
+HORAS = "horas"          # restricción especial: reparto horario de las SA
+MODOS = ("exacta", "aprox")
+VARIABLES = ("ambos", "p", "pil")
+MINIMO_POR_DEFECTO = 20.0
+TOL = 0.05               # puntos porcentuales: lo que se perdona al redondear
+
+# Columnas de los indicadores sobre las que se puede restringir:
+# (clave de la fila, nombre que se enseña).
+COLUMNAS = [
+    ("IE", "Instrumento de evaluación"),
+    ("CC", "Criterio de calificación"),
+    ("AE", "Agente evaluador"),
+    ("SA", "Situación de aprendizaje"),
+    ("COMP", "Competencia específica"),
+    ("CE", "Criterio de evaluación"),
+]
 
 
 def _s(v: Any) -> str:
-    return "" if v is None else str(v).strip()
+    if v is None or (isinstance(v, float) and v != v):
+        return ""
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    return str(v).strip()
 
 
-def hamilton(weights: dict[Any, float], total: int, *, minimo: int = 0) -> dict[Any, int]:
-    """Reparte ``total`` unidades enteras entre las claves de ``weights`` de forma
-    proporcional (método de Hamilton / mayores restos), con un mínimo por clave.
-    La suma del resultado es exactamente ``max(total, minimo·nº claves)``."""
-    keys = list(weights)
-    if not keys:
-        return {}
-    total = max(int(round(total)), minimo * len(keys))
-    sw = sum(max(0.0, w) for w in weights.values())
-    if sw <= 0:
-        q = {k: minimo for k in keys}
-        for i in range(total - minimo * len(keys)):
-            q[keys[i % len(keys)]] += 1
-        return q
-    exact = {k: max(0.0, weights[k]) / sw * total for k in keys}
-    out = {k: max(minimo, math.floor(exact[k])) for k in keys}
-    resto = total - sum(out.values())
-    if resto > 0:
-        for k in sorted(keys, key=lambda k: exact[k] - math.floor(exact[k]), reverse=True)[:resto]:
-            out[k] += 1
-    elif resto < 0:
-        ajustables = sorted(
-            (k for k in keys if out[k] > minimo),
-            key=lambda k: exact[k] - math.floor(exact[k]),
-        )
-        i = 0
-        while resto < 0 and ajustables:
-            k = ajustables[i % len(ajustables)]
-            if out[k] > minimo:
-                out[k] -= 1
-                resto += 1
-            i += 1
-            if i > len(ajustables) * 50:
-                break
-    return out
+def _orden_natural(s: str):
+    partes = s.split(".")
+    if all(p.isdigit() for p in partes):
+        return (0, [int(p) for p in partes], "")
+    return (1, [], s.lower())
 
 
-def _sa_hsa(sits) -> list[tuple[int, float]]:
-    pares: list[tuple[int, float]] = []
-    for s in sits:
-        if isinstance(s, dict):
-            sa, hsa = s.get("SA", s.get("sa")), s.get("HSA", s.get("hsa"))
-        else:
-            sa, hsa = getattr(s, "sa", None), getattr(s, "hsa", None)
-        try:
-            sa_i, hsa_f = int(sa), float(hsa)
-        except (TypeError, ValueError):
-            continue
-        if hsa_f > 0:
-            pares.append((sa_i, hsa_f))
-    return pares
-
-
-def reparto_horario(sits) -> dict[int, float]:
-    """% de cada SA = HSA / ΣHSA · 100."""
-    pares = _sa_hsa(sits)
-    total = sum(h for _, h in pares)
-    return {sa: (h / total * 100 if total else 0.0) for sa, h in pares}
-
-
-def instrumentos_presentes(il_rows) -> list[str]:
-    """Instrumentos de evaluación que aparecen en los indicadores, en orden."""
-    vistos: list[str] = []
-    for r in il_rows:
-        ie = _s(r.get("IE"))
-        if ie and ie not in vistos:
-            vistos.append(ie)
-    return vistos
-
-
-def reparto_ie_actual(il_rows, ce_p: dict[str, float]) -> dict[str, float]:
-    """% actual por IE (peso ``PIL%_CE · %CE`` sumado por IE), normalizado a 100."""
-    from tools.indicadores_logro import peso_por_ie
-
-    pares = peso_por_ie(il_rows, ce_p or {})
-    total = sum(v for _, v in pares)
-    return {ie: (v / total * 100 if total else 0.0) for ie, v in pares}
-
-
-def ipf(
-    seed: dict[tuple[Any, Any], float],
-    row_targets: dict[Any, float],
-    col_targets: dict[Any, float],
-    *,
-    max_iter: int = 1000,
-    tol: float = 1e-9,
-) -> tuple[dict[tuple[Any, Any], float], int, float]:
-    """Ajuste proporcional iterativo. Devuelve ``(matriz, nº iteraciones, residuo)``."""
-    rows, cols = list(row_targets), list(col_targets)
-    M = {(r, c): float(seed.get((r, c), 0.0)) for r in rows for c in cols}
-
-    # Columna con objetivo > 0 pero sin ninguna semilla: se siembra minúscula y
-    # uniforme para que el ajuste pueda repartir su masa.
-    for c in cols:
-        if col_targets[c] > 0 and sum(M[(r, c)] for r in rows) == 0:
-            for r in rows:
-                M[(r, c)] = 1e-12
-
-    n_iter, residuo = 0, float("inf")
-    for n_iter in range(1, max_iter + 1):
-        for r in rows:
-            s = sum(M[(r, c)] for c in cols)
-            if s > 0:
-                f = row_targets[r] / s
-                for c in cols:
-                    M[(r, c)] *= f
-        for c in cols:
-            s = sum(M[(r, c)] for r in rows)
-            if s > 0:
-                f = col_targets[c] / s
-                for r in rows:
-                    M[(r, c)] *= f
-        residuo = max(
-            (abs(sum(M[(r, c)] for c in cols) - row_targets[r]) for r in rows),
-            default=0.0,
-        )
-        if residuo < tol:
-            break
-    return M, n_iter, residuo
-
-
-def sugerir_pesos(il_rows, sits, ie_objetivo: dict[str, float], *, max_iter: int = 1000) -> dict:
-    """Corre el IPF y devuelve la matriz ajustada + los pesos P y PIL sugeridos."""
-    filas = [r for r in il_rows if _s(r.get("IL"))]
-
-    def _sa_of(r):
-        try:
-            return int(r.get("SA"))
-        except (TypeError, ValueError):
-            return None
-
-    # Semilla: recuento de indicadores por (SA, IE).
-    seed: dict[tuple[int, str], float] = {}
-    n_celda: dict[tuple[int | None, str], int] = {}
-    for r in filas:
-        sa, ie = _sa_of(r), _s(r.get("IE"))
-        n_celda[(sa, ie)] = n_celda.get((sa, ie), 0) + 1
-        if sa is not None and ie:
-            seed[(sa, ie)] = seed.get((sa, ie), 0.0) + 1.0
-
-    # Filas = SA con indicadores; su cuota horaria renormalizada a 100.
-    rh_full = reparto_horario(sits)
-    sas = sorted({sa for (sa, _ie) in seed})
-    sub = {sa: rh_full.get(sa, 0.0) for sa in sas}
-    tot_sub = sum(sub.values())
-    row_targets = {sa: (v / tot_sub * 100 if tot_sub else 0.0) for sa, v in sub.items()}
-    sa_sin_horas = [sa for sa in sas if sa not in rh_full]
-    sa_con_horas_sin_il = [sa for sa in rh_full if sa not in sas]
-
-    # Columnas = instrumentos con objetivo; objetivos normalizados a 100.
-    ie_obj = {k: max(0.0, float(v or 0)) for k, v in ie_objetivo.items()}
-    tot_ie = sum(ie_obj.values())
-    col_targets = {ie: (v / tot_ie * 100 if tot_ie else 0.0) for ie, v in ie_obj.items()}
-    ies = list(col_targets)
-    ie_sin_objetivo = [ie for ie in instrumentos_presentes(filas) if ie not in col_targets]
-
-    M, n_iter, residuo = ipf(seed, row_targets, col_targets, max_iter=max_iter)
-
-    # Peso "crudo" (real) de cada indicador = peso de su celda / nº de indicadores
-    # de esa celda. Los que no caen en una celda válida conservan su PIL actual.
-    raw: dict[str, float] = {}
-    il_por_sa: dict[int | None, list[str]] = {}
-    avisos_il: list[str] = []
-    for r in filas:
-        il, sa, ie = _s(r.get("IL")), _sa_of(r), _s(r.get("IE"))
-        il_por_sa.setdefault(sa, []).append(il)
-        celda = M.get((sa, ie))
-        n = n_celda.get((sa, ie), 0)
-        if celda is None or n == 0:
-            raw[il] = max(0.0, float(r.get("PIL") or 1))
-            avisos_il.append(il)
-        else:
-            raw[il] = celda / n
-
-    # Redondeo a enteros preservando sumas: primero el "presupuesto" entero de
-    # cada SA (∝ su cuota horaria, Σ = 100) y luego, dentro de cada SA, se reparte
-    # ese presupuesto entre sus indicadores según el peso crudo (mín. 1 por IL).
-    # Así el peso por SA queda lo más pegado posible al reparto de horas.
-    sa_presupuesto = hamilton(row_targets, 100, minimo=0)
-    pil_por_il: dict[str, int] = {}
-    for sa, ils in il_por_sa.items():
-        w = {il: raw.get(il, 1.0) for il in ils}
-        objetivo_sa = max(sa_presupuesto.get(sa, 0), len(ils))  # mín. 1 por IL
-        pil_por_il.update(hamilton(w, objetivo_sa, minimo=1))
-
-    p_por_ce: dict[str, int] = {}
-    for r in filas:
-        ce, il = _s(r.get("CE")), _s(r.get("IL"))
-        if ce:
-            p_por_ce[ce] = p_por_ce.get(ce, 0) + pil_por_il.get(il, 0)
-
-    # Comparación por SA: peso resultante (Σ PIL de la SA / Σ PIL total) vs cuota
-    # horaria; es lo que compara el gráfico de barras.
-    tot_pil = sum(pil_por_il.values()) or 1
-    comparacion_sa = []
-    for sa in sas:
-        peso = sum(pil_por_il.get(il, 0) for il in il_por_sa.get(sa, [])) / tot_pil * 100
-        comparacion_sa.append(
-            {"sa": sa, "peso_pct": peso, "horas_pct": row_targets.get(sa, 0.0)}
-        )
-
-    return {
-        "matriz": M,
-        "sas": sas,
-        "instrumentos": ies,
-        "row_targets": row_targets,
-        "col_targets": col_targets,
-        "pil_por_il": pil_por_il,
-        "p_por_ce": p_por_ce,
-        "comparacion_sa": comparacion_sa,
-        "iteraciones": n_iter,
-        "residuo": residuo,
-        "avisos_il": avisos_il,
-        "ie_sin_objetivo": ie_sin_objetivo,
-        "sa_con_horas_sin_il": sa_con_horas_sin_il,
-        "sa_sin_horas": sa_sin_horas,
-    }
+def _fmt(v: float) -> str:
+    return f"{v:.2f}".rstrip("0").rstrip(".").replace(".", ",") + " %"
 
 
 # ---------------------------------------------------------------------------
-# Ajuste por una categoría de los indicadores (p. ej. «Destrezas»)
+# Configuración
+# ---------------------------------------------------------------------------
+def normalizar_config(cfg) -> dict:
+    """Configuración válida a partir de lo que venga (archivo o sesión)."""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    try:
+        minimo = min(100.0, max(0.0, float(cfg.get("minimo", MINIMO_POR_DEFECTO))))
+    except (TypeError, ValueError):
+        minimo = MINIMO_POR_DEFECTO
+    out = {
+        "variables": cfg.get("variables") if cfg.get("variables") in VARIABLES else "ambos",
+        "minimo": minimo,
+        "restricciones": [],
+    }
+    vistas = set()
+    for r in cfg.get("restricciones") or []:
+        if not isinstance(r, dict) or not r.get("col") or r["col"] in vistas:
+            continue
+        vistas.add(r["col"])
+        objetivos = {}
+        for k, v in (r.get("objetivos") or {}).items():
+            try:
+                v = float(v)
+            except (TypeError, ValueError):
+                continue
+            if v == v:
+                objetivos[str(k)] = min(100.0, max(0.0, v))
+        out["restricciones"].append({
+            "col": str(r["col"]),
+            "modo": r.get("modo") if r.get("modo") in MODOS else "exacta",
+            "objetivos": objetivos,
+        })
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Columnas disponibles
+# ---------------------------------------------------------------------------
+def columnas(il_rows, categorias=()) -> dict[str, dict]:
+    """Todo sobre lo que se puede restringir: las columnas de los indicadores y
+    las categorías del docente. Devuelve ``{id: {"nombre", "opciones":
+    [(id, nombre)], "valores": [id de opción o "" de cada indicador]}}`` con los
+    indicadores (filas con IL) en su orden. Ids: ``col:IE``…, ``cat:5``,
+    ``horas``."""
+    filas = [r for r in il_rows if _s(r.get("IL"))]
+    out: dict[str, dict] = {}
+
+    for clave, titulo in COLUMNAS:
+        if clave == "COMP":
+            valores = [_s(r.get("CE")).split(".")[0] for r in filas]
+        else:
+            valores = [_s(r.get(clave)) for r in filas]
+        usados = sorted({v for v in valores if v}, key=_orden_natural)
+        if not usados:
+            continue
+        prefijo = {"SA": "SA ", "COMP": "CE esp. ", "CE": "CE "}.get(clave, "")
+        out[f"col:{clave}"] = {"nombre": titulo, "valores": valores,
+                               "opciones": [(v, prefijo + v) for v in usados]}
+    if "col:SA" in out:
+        out[HORAS] = {**out["col:SA"], "nombre": "Horas de las situaciones de aprendizaje"}
+
+    lista = [c for c in categorias or [] if _s(c.get("nombre"))]
+    nombres = [{o["id"]: _s(o["nombre"]) for o in c.get("opciones", []) if _s(o["nombre"])}
+               for c in lista]
+    for k, c in enumerate(lista):
+        # Categoría de un nivel inferior: un indicador sin opción aquí cuenta
+        # con la de la categoría anterior (la primera que tenga).
+        valores, orden = [], {}
+        for r in filas:
+            asign = r.get("CAT") or {}
+            etiqueta = ""
+            for j in range(k, -1, -1):
+                o = asign.get(lista[j]["id"])
+                if o in nombres[j]:
+                    etiqueta = nombres[j][o]
+                    pos = (list(nombres[0]).index(asign[lista[0]["id"]])
+                           if asign.get(lista[0]["id"]) in nombres[0] else 999, k - j)
+                    orden[etiqueta] = min(pos, orden.get(etiqueta, pos))
+                    break
+            valores.append(etiqueta)
+        if orden:
+            out[f"cat:{c['id']}"] = {
+                "nombre": _s(c["nombre"]), "valores": valores,
+                "opciones": [(e, e) for e in sorted(orden, key=lambda e: (orden[e], e))],
+            }
+    return out
+
+
+def reparto_horario(sits) -> dict[str, float]:
+    """% de cada SA = HSA / ΣHSA · 100 (clave: nº de SA como texto)."""
+    horas: dict[str, float] = {}
+    for s in sits:
+        get = s.get if isinstance(s, dict) else lambda k, s=s: getattr(s, k.lower(), None)
+        try:
+            sa, h = int(get("SA")), float(get("HSA"))
+        except (TypeError, ValueError):
+            continue
+        if h > 0:
+            horas[str(sa)] = h
+    total = sum(horas.values())
+    return {sa: h / total * 100 for sa, h in horas.items()} if total else {}
+
+
+# ---------------------------------------------------------------------------
+# Pesos actuales
 # ---------------------------------------------------------------------------
 def pesos_globales(il_rows, ce_p: dict[str, float]) -> dict[str, float]:
     """% que pesa cada indicador sobre la programación = (PIL/ΣPIL del CE) ·
@@ -269,77 +198,272 @@ def pesos_globales(il_rows, ce_p: dict[str, float]) -> dict[str, float]:
     return out
 
 
-def sugerir_por_categoria(il_rows, ce_p: dict[str, float], categoria: dict,
-                          objetivo: dict[int, float]) -> dict:
-    """Pesos P (de los criterios) y PIL (solo de los indicadores que lo necesiten)
-    para que cada opción de ``categoria`` pese en la programación el % de
-    ``objetivo`` ({id de opción: %}).
+# ---------------------------------------------------------------------------
+# Álgebra
+# ---------------------------------------------------------------------------
+def _rango(fila, A, b, lb) -> tuple[float, float] | None:
+    """Mínimo y máximo de ``fila·z`` con ``A z = b`` y ``z ≥ lb``."""
+    extremos = []
+    for signo in (1.0, -1.0):
+        res = linprog(signo * fila, A_eq=A, b_eq=b, bounds=[(x, None) for x in lb], method="highs")
+        if res.status != 0:
+            return None
+        extremos.append(float(fila @ res.x))
+    return min(extremos), max(extremos)
 
-    Cada indicador se escala por (objetivo de su opción / peso actual de su
-    opción). Los indicadores sin opción conservan su peso y los objetivos se
-    reparten entre el resto (``100 - peso de los sin opción``). El P de cada
-    criterio sale como suma de sus indicadores escalados (suman 100). Si todos
-    los indicadores de un criterio son de la misma opción, su PIL no cambia (solo
-    cambia P); si son de varias, sus PIL pasan a ser los pesos escalados."""
-    cid = categoria["id"]
-    opciones = {o["id"]: o["nombre"] for o in categoria.get("opciones", [])}
+
+def _rank(A) -> int:
+    return int(np.linalg.matrix_rank(A, tol=1e-8)) if len(A) else 0
+
+
+def _resolver_z(A, b, lb, blandas, D, d) -> np.ndarray:
+    """``z ≥ lb`` que cumple ``A z = b``, se acerca a las restricciones blandas
+    (por orden de prioridad) y, con lo que quede libre, a ``D z ≈ d``.
+    Mínimos cuadrados no negativos con pesos muy distintos por nivel."""
+    bloques = [(1e5, A, b)]
+    bloques += [(10.0 / 30**k, B, t) for k, (B, t) in enumerate(blandas)]
+    bloques.append((1e-3 / 30 ** max(0, len(blandas) - 1), D, d))
+    M = np.vstack([w * B for w, B, _ in bloques])
+    v = np.concatenate([w * (t - B @ lb) for w, B, t in bloques])
+    y, _ = nnls(M, v, maxiter=50 * M.shape[1] + 1000)
+    # Remate: las exactas, a precisión de máquina (corrección mínima sobre las
+    # incógnitas que no están en su mínimo).
+    libres = y > 1e-9
+    if libres.any():
+        falta = b - A @ (lb + y)
+        corr = np.linalg.lstsq(A[:, libres], falta, rcond=1e-10)[0]
+        if np.all(y[libres] + corr >= -1e-9):
+            y[libres] = np.maximum(0.0, y[libres] + corr)
+    return lb + y
+
+
+# ---------------------------------------------------------------------------
+# Resolución
+# ---------------------------------------------------------------------------
+def resolver(il_rows, ce_p: dict, ce_list: list[str], sits, categorias, config) -> dict:
+    """Calcula los pesos que cumplen la configuración. Devuelve::
+
+        {"error": "" | texto,
+         "p_por_ce": {CE: P} | None,        # None = no se toca
+         "pil_por_il": {IL: PIL} | None,
+         "ce_nuevo": {CE: % resultante}, "ce_actual": {CE: %},
+         "il": [(IL, CE, % actual, % resultante)],
+         "restricciones": [{"col", "nombre", "modo", "estado", "mensajes",
+                            "sin_valor": nº, "opciones": [{"id", "nombre",
+                            "actual", "min", "max", "objetivo", "resultado",
+                            "incompatible"}]}],
+         "libertad": nº de grados de libertad, "incognitas": nº,
+         "candidatas": [{"col", "nombre", "opciones": nº, "fijables": nº}],
+         "avisos": [texto]}
+
+    ``estado``: ``cumplida`` · ``aproximada`` · ``incompatible`` · ``vacia``
+    (sin objetivos) · ``sin_datos`` (la columna ya no existe).
+    ``min``/``max``: entre qué valores puede estar la opción con las exactas que
+    van antes (y los porcentajes de encima en la misma restricción)."""
+    cfg = normalizar_config(config)
     filas = [r for r in il_rows if _s(r.get("IL"))]
-    w = pesos_globales(filas, ce_p)
-    total = sum(w.values()) or 1.0
-    w = {il: v / total * 100 for il, v in w.items()}  # normalizado a 100
+    if not filas:
+        return {"error": "Todavía no hay indicadores de logro."}
+    cols = columnas(filas, categorias)
+    n = len(filas)
+    ils = [_s(r["IL"]) for r in filas]
+    ce_de = [_s(r.get("CE")) for r in filas]
+    ces = list(dict.fromkeys(ce_de))
+    idx_ce = {c: [i for i, x in enumerate(ce_de) if x == c] for c in ces}
+    avisos: list[str] = []
 
-    def _opc(r):
-        o = (r.get("CAT") or {}).get(cid)
-        return o if o in opciones else None
+    pesos = pesos_globales(filas, ce_p)
+    w0 = np.array([pesos[il] for il in ils])
+    if w0.sum() <= 0:
+        if cfg["variables"] == "pil":
+            return {"error": "Todos los criterios tienen peso 0: no hay nada que repartir "
+                             "moviendo solo los PIL."}
+        w0 = np.ones(n)
+    w0 = w0 / w0.sum() * 100
 
-    grupos: dict[int, list[dict]] = {}
-    sin_opcion: list[str] = []
-    for r in filas:
-        o = _opc(r)
-        if o is None:
-            sin_opcion.append(_s(r["IL"]))
-        else:
-            grupos.setdefault(o, []).append(r)
-    peso_op = {o: sum(w[_s(r["IL"])] for r in rs) for o, rs in grupos.items()}
-    actual = {o: peso_op.get(o, 0.0) for o in opciones}
+    # Incógnitas z y matriz M tal que w = M·z
+    minimo = cfg["minimo"] / 100 * 100 / n
+    modo_var = cfg["variables"]
+    base_A, base_b = [], []
+    if modo_var == "p":
+        M = np.zeros((n, len(ces)))
+        for j, c in enumerate(ces):
+            pil = np.array([max(0.0, float(filas[i].get("PIL") or 0)) for i in idx_ce[c]])
+            if pil.sum() <= 0:
+                pil = np.ones_like(pil)
+            M[idx_ce[c], j] = pil / pil.sum()
+        lb = np.array([max((minimo / s for s in M[:, j] if s > 0), default=0.0)
+                       for j in range(len(ces))])
+        if lb.sum() > 100:
+            lb *= 99.0 / lb.sum()
+            avisos.append("El mínimo por indicador no cabe con los PIL actuales: se ha rebajado.")
+    else:
+        M = np.eye(n)
+        lb = np.full(n, minimo)
+        if modo_var == "pil":
+            suma_p = sum(float(ce_p.get(c, 0) or 0) for c in ces)
+            rebajado = False
+            for c in ces:
+                objetivo = float(ce_p.get(c, 0) or 0) / suma_p * 100
+                fila = np.zeros(n)
+                fila[idx_ce[c]] = 1
+                base_A.append(fila)
+                base_b.append(objetivo)
+                tope = objetivo / len(idx_ce[c])
+                if tope < minimo:
+                    lb[idx_ce[c]] = tope
+                    rebajado = True
+            if rebajado:
+                avisos.append("Hay criterios con tan poco peso que sus indicadores quedan "
+                              "por debajo del mínimo.")
+    m = M.shape[1]
+    base_A.append(M.sum(axis=0))
+    base_b.append(100.0)
+    A = np.array(base_A)
+    b = np.array(base_b)
 
-    presupuesto = max(0.0, 100.0 - sum(w[il] for il in sin_opcion))
-    obj = {o: max(0.0, float(objetivo.get(o) or 0)) for o in opciones}
-    alcanzables = {o for o in opciones if peso_op.get(o, 0) > 0}
-    sin_indicadores = [o for o in opciones if obj[o] > 0 and o not in alcanzables]
-    tot_obj = sum(obj[o] for o in alcanzables)
-    meta = {o: (obj[o] / tot_obj * presupuesto if tot_obj else 0.0) for o in alcanzables}
+    def filas_de(col: dict) -> dict[str, np.ndarray]:
+        return {oid: np.array([1.0 if v == oid else 0.0 for v in col["valores"]]) @ M
+                for oid, _ in col["opciones"]}
 
-    nuevo: dict[str, float] = {}
-    for r in filas:
-        il, o = _s(r["IL"]), _opc(r)
-        nuevo[il] = w[il] if o not in alcanzables else w[il] * meta[o] / peso_op[o]
+    horas = reparto_horario(sits)
 
-    p_por_ce: dict[str, float] = {}
-    for r in filas:
-        ce = _s(r.get("CE"))
-        p_por_ce[ce] = p_por_ce.get(ce, 0.0) + nuevo[_s(r["IL"])]
-    p_por_ce = {ce: round(v, 4) for ce, v in p_por_ce.items()}
+    def objetivos_de(r: dict, col: dict) -> dict[str, float]:
+        ids = [oid for oid, _ in col["opciones"]]
+        if r["col"] != HORAS:
+            return {k: v for k, v in r["objetivos"].items() if k in ids}
+        con_il = {oid: horas[oid] for oid in ids if oid in horas}
+        total = sum(con_il.values())
+        if not total:
+            return {}
+        con_sa = float(sum(w for w, v in zip(w0, col["valores"]) if v in con_il))
+        if len([v for v in col["valores"] if v in con_il]) == n:
+            con_sa = 100.0
+        return {oid: h / total * con_sa for oid, h in con_il.items()}
 
-    pil_por_il: dict[str, float] = {}
-    por_ce: dict[str, list[dict]] = {}
-    for r in filas:
-        por_ce.setdefault(_s(r.get("CE")), []).append(r)
-    for ce, rs in por_ce.items():
-        factores = {round(nuevo[_s(r["IL"])] / w[_s(r["IL"])], 9) if w[_s(r["IL"])] else 1.0 for r in rs}
-        if len(factores) > 1:  # indicadores de varias opciones: cambia su reparto
-            for r in rs:
-                pil_por_il[_s(r["IL"])] = round(nuevo[_s(r["IL"])], 3)
+    informes: list[dict] = []
+    blandas: list[tuple[np.ndarray, np.ndarray]] = []
+    pendientes_rango: list[tuple[dict, dict]] = []
 
+    # 1) Las exactas, una a una, en orden de prioridad.
+    for r in cfg["restricciones"]:
+        col = cols.get(r["col"])
+        if col is None:
+            informes.append({"col": r["col"], "nombre": r["col"], "modo": r["modo"],
+                             "estado": "sin_datos", "opciones": [], "sin_valor": 0,
+                             "mensajes": ["Esa columna ya no tiene datos en los indicadores."]})
+            continue
+        obj = objetivos_de(r, col)
+        vectores = filas_de(col)
+        opciones = {
+            oid: {"id": oid, "nombre": nombre, "objetivo": obj.get(oid), "min": None, "max": None,
+                  "actual": float(sum(w for w, v in zip(w0, col["valores"]) if v == oid)),
+                  "resultado": 0.0, "incompatible": False}
+            for oid, nombre in col["opciones"]
+        }
+        inf = {"col": r["col"], "nombre": col["nombre"], "modo": r["modo"],
+               "estado": "vacia" if not obj else "cumplida", "mensajes": [],
+               "sin_valor": sum(1 for v in col["valores"] if not v),
+               "opciones": list(opciones.values())}
+        informes.append(inf)
+        if r["col"] == HORAS:
+            if not horas:
+                inf["mensajes"].append("Las situaciones de aprendizaje no tienen horas.")
+            sin_il =[sa for sa in horas if sa not in opciones]
+            if sin_il:
+                inf["mensajes"].append(
+                    "Con horas pero sin indicadores: SA " + ", ".join(sorted(sin_il, key=int))
+                    + " (sus horas no cuentan).")
+        if r["modo"] == "aprox":
+            if obj:
+                blandas.append((np.array([vectores[k] for k in obj]), np.array(list(obj.values()))))
+            pendientes_rango.append((opciones, vectores))
+            continue
+        for oid, o in opciones.items():
+            if oid not in obj:
+                continue
+            rango = _rango(vectores[oid], A, b, lb)
+            if rango is None:
+                inf["mensajes"].append("No se ha podido calcular el rango.")
+                continue
+            lo, hi = o["min"], o["max"] = rango
+            t = obj[oid]
+            if lo - TOL <= t <= hi + TOL:
+                fijado = float(min(hi, max(lo, t)))
+                A2, b2 = np.vstack([A, vectores[oid]]), np.append(b, fijado)
+                A, b = A2, b2
+            else:
+                o["incompatible"] = True
+                inf["estado"] = "incompatible"
+                posible = (f"queda obligado en {_fmt(lo)}" if hi - lo < TOL
+                           else f"solo puede estar entre {_fmt(lo)} y {_fmt(hi)}")
+                inf["mensajes"].append(f"«{o['nombre']}» = {_fmt(t)} es imposible: {posible}.")
+        # rangos de las que no tienen objetivo, con todo lo anterior ya fijado
+        for oid, o in opciones.items():
+            if oid not in obj:
+                rango = _rango(vectores[oid], A, b, lb)
+                if rango:
+                    o["min"], o["max"] = rango
+
+    # 2) Rangos de las aproximadas: lo que dejan las exactas.
+    for opciones, vectores in pendientes_rango:
+        for oid, o in opciones.items():
+            rango = _rango(vectores[oid], A, b, lb)
+            if rango:
+                o["min"], o["max"] = rango
+
+    # 3) Solución: lo más cerca posible de los pesos actuales.
+    escala = 1.0 / np.sqrt(w0 + 100.0 / n * 0.1)
+    z = _resolver_z(A, b, lb, blandas, M * escala[:, None], w0 * escala)
+    w = M @ z
+    if np.max(np.abs(A @ z - b)) > TOL:
+        avisos.append("No se ha podido cumplir con precisión: revisa las restricciones.")
+
+    for inf in informes:
+        col = cols.get(inf["col"])
+        if col is None:
+            continue
+        for o in inf["opciones"]:
+            o["resultado"] = float(sum(x for x, v in zip(w, col["valores"]) if v == o["id"]))
+        if inf["estado"] == "cumplida" and any(
+            o["objetivo"] is not None and abs(o["resultado"] - o["objetivo"]) > TOL
+            for o in inf["opciones"]
+        ):
+            inf["estado"] = "aproximada"
+
+    # Grados de libertad y qué más se puede restringir.
+    rango_A = _rank(A)
+    libertad = m - rango_A
+    usadas = {r["col"] for r in cfg["restricciones"]}
+    candidatas = []
+    for cid, col in cols.items():
+        if cid in usadas:
+            continue
+        extra = _rank(np.vstack([A, np.array(list(filas_de(col).values()))])) - rango_A
+        candidatas.append({"col": cid, "nombre": col["nombre"],
+                           "opciones": len(col["opciones"]), "fijables": extra})
+
+    il_w = {il: float(x) for il, x in zip(ils, w)}
+    ce_nuevo = {c: float(w[idx_ce[c]].sum()) for c in ces}
+    sin_il = [c for c in ce_list if c not in ce_nuevo and float(ce_p.get(c, 0) or 0) > 0]
+    if sin_il and modo_var != "pil":
+        avisos.append("Criterios sin indicadores (se quedan con P = 0): " + ", ".join(sin_il))
+    pil = None if modo_var == "p" else {il: round(v, 4) for il, v in il_w.items()}
+    p = None
+    if modo_var != "pil":
+        p = {c: 0.0 for c in ce_list}
+        for c in ces:
+            p[c] = round(sum(pil[ils[i]] for i in idx_ce[c]) if pil else ce_nuevo[c], 4)
     return {
-        "p_por_ce": p_por_ce,
-        "pil_por_il": pil_por_il,
-        "actual": actual,
-        "sugerido": {o: sum(nuevo[_s(r["IL"])] for r in grupos.get(o, [])) for o in opciones},
-        "sin_opcion": sin_opcion,
-        "sin_indicadores": sin_indicadores,
-        "opcion_de_ce": {
-            ce: opciones.get(_opc(rs[0]), "") if len({_opc(r) for r in rs}) == 1 else "varias"
-            for ce, rs in por_ce.items()
-        },
+        "error": "",
+        "p_por_ce": p,
+        "pil_por_il": pil,
+        "ce_nuevo": ce_nuevo,
+        "ce_actual": {c: float(w0[idx_ce[c]].sum()) for c in ces},
+        "il": [(il, ce, float(a), il_w[il]) for il, ce, a in zip(ils, ce_de, w0)],
+        "restricciones": informes,
+        "libertad": libertad,
+        "incognitas": m,
+        "candidatas": candidatas,
+        "avisos": avisos,
     }

@@ -64,8 +64,10 @@ puedes revisarlo a mano o aplicar los arreglos automáticos.
 - **Indicadores de logro**: alta y baja por criterio, numeración automática, PIL%,
   descriptores operativos, contenidos y transversales marcados con ticks,
   instrumento, calificación, agente y SA en desplegables. Resumen por criterio copiable a Word.
-- **Ajuste de pesos**: fijas el % objetivo de cada instrumento de evaluación y,
-  con el reparto horario, se sugieren P y PIL (ajuste IPF). Tú decides si los cargas.
+- **Ajuste de pesos**: añades restricciones por prioridad (% por instrumento, por
+  cualquier columna o categoría, horas de las situaciones…), exactas o aproximadas.
+  La app dice qué porcentajes son posibles, cuántos grados de libertad quedan y
+  calcula P y PIL. Tú decides si los cargas.
 - **Distribución CE × SA**: matriz de pesos por criterio y situación,
   comparada con el reparto de horas.
 - **Peso final por instrumento**: tabla y gráfico del peso acumulado de cada

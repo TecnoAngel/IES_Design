@@ -136,6 +136,15 @@ class CompatibilidadProyecto(unittest.TestCase):
         est = proyecto.leer_proyecto(_archivo(3, extra))
         _comprueba_datos(self, est, 3)
 
+    def test_las_restricciones_de_ajuste_se_guardan(self):
+        est = proyecto.leer_proyecto(_archivo(3))
+        self.assertEqual(est["ajuste"], {})
+        est["ajuste"] = {"variables": "p", "restricciones": [{"col": "col:IE", "objetivos": {"Examen": 40}}]}
+        guardado, _sello = proyecto.guardar_proyecto(est, MATERIA)
+        self.assertEqual(proyecto.leer_proyecto(guardado)["ajuste"], est["ajuste"])
+        roto = _archivo(3, "INSERT INTO config VALUES ('ajuste', 'no es json');")
+        self.assertEqual(proyecto.leer_proyecto(roto)["ajuste"], {})
+
     def test_datos_huerfanos_se_descartan_sin_error(self):
         extra = """
             INSERT INTO indicador_categoria VALUES (0, 5, 999);
