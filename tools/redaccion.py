@@ -417,7 +417,7 @@ CAPITULOS: list[dict] = [
              auto("k_instrumentos", "Peso de cada instrumento de evaluación",
                   "Sale del instrumento y los pesos de «Indicadores de logro»."),
              grafica("k_grafica_instrumentos", "Gráfica: peso por instrumento de evaluación",
-                     "La misma de «Peso final por instrumento»."),
+                     "La misma de «Gráficos y distribuciones»."),
              texto("k_nota_redondeo", "Nota bajo la tabla", "",
                    "* Al ser tablas de visualización de resultados, la suma de los porcentajes podría no "
                    "ser exactamente 100 debido al redondeo."),

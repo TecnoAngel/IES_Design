@@ -11,6 +11,9 @@ import streamlit.components.v1 as components
 ROOT = Path(__file__).resolve().parent
 sys.path.append(str(ROOT))
 
+from ui.plegable import CSS as CSS_PLEGABLE
+from ui.plegable import plegable, titulo as titulo_plegable
+
 
 def _favicon():
     """Marca propia y neutra para el icono de pestaña (cuadrado redondeado en
@@ -406,6 +409,7 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+st.markdown(CSS_PLEGABLE, unsafe_allow_html=True)
 
 st.markdown("")
 
@@ -421,7 +425,7 @@ components.html(
       const doc = window.parent.document;
       function nudge() {
         doc.querySelectorAll('iframe').forEach(f => {
-          if (f.closest('[data-testid="stExpander"], [data-testid="stTabs"]')) {
+          if (f.closest('[data-testid="stExpander"], [data-testid="stTabs"], [class*="st-key-plegcuerpo_"]')) {
             f.style.width = '100%';
             try { f.contentWindow.dispatchEvent(new Event('resize')); } catch (e) {}
           }
@@ -429,7 +433,7 @@ components.html(
         window.parent.dispatchEvent(new Event('resize'));
       }
       doc.addEventListener('click', e => {
-        if (e.target.closest('summary, [role="tab"]')) { [60, 250, 600, 1200].forEach(t => setTimeout(nudge, t)); }
+        if (e.target.closest('summary, [role="tab"], [class*="st-key-pleg_"]')) { [60, 250, 600, 1200].forEach(t => setTimeout(nudge, t)); }
       }, true);
       let n = 0;
       const iv = setInterval(() => { nudge(); if (++n > 20) clearInterval(iv); }, 350);
@@ -1174,22 +1178,23 @@ def _calc_sesiones_por_evaluacion():
         f"**Semana Santa:** {min(cal.easter_days):%d/%m/%Y} – {max(cal.easter_days):%d/%m/%Y}"
     )
 
-    st.markdown(
-        '<div class="mini-label">Sesiones de la materia por día de la semana '
-        "(normalmente 0, 1 o 2)</div>",
-        unsafe_allow_html=True,
-    )
-    # Si el proyecto ya trae horas por día guardadas se proponen esas; si no, 0.
-    _horas_guardadas = ss.get("sa_horas_dia") or [None] * 5
-    dcols = st.columns(5)
-    ses_dia = {
-        i: dc.number_input(
-            nom, min_value=0, max_value=6, step=1,
-            value=int(ss.get(f"ses_d{i}", _horas_guardadas[i] or 0)), key=f"ses_d{i}",
-            on_change=_invalidar_prog_out,
+    with plegable("ses_dias", titulo_plegable("Sesiones por día de la semana")):
+        st.markdown(
+            '<div class="mini-label">Sesiones de la materia por día de la semana '
+            "(normalmente 0, 1 o 2)</div>",
+            unsafe_allow_html=True,
         )
-        for i, (dc, nom) in enumerate(zip(dcols, DIAS_SEMANA))
-    }
+        # Si el proyecto ya trae horas por día guardadas se proponen esas; si no, 0.
+        _horas_guardadas = ss.get("sa_horas_dia") or [None] * 5
+        dcols = st.columns(5)
+        ses_dia = {
+            i: dc.number_input(
+                nom, min_value=0, max_value=6, step=1,
+                value=int(ss.get(f"ses_d{i}", _horas_guardadas[i] or 0)), key=f"ses_d{i}",
+                on_change=_invalidar_prog_out,
+            )
+            for i, (dc, nom) in enumerate(zip(dcols, DIAS_SEMANA))
+        }
 
     # Si el proyecto ya trae fechas guardadas se proponen esas; si no —o caen
     # fuera del curso del calendario cargado—, el reparto automático en
@@ -1208,115 +1213,118 @@ def _calc_sesiones_por_evaluacion():
         hay_guardadas = hay_guardadas or _en_curso(ini_g) or _en_curso(fin_g)
         deftr.append((ini, fin))
 
-    st.markdown(
-        '<div class="mini-label">Fechas de cada evaluación '
-        + (
-            "(las que ya tenías guardadas en este proyecto; ajústalas si hace falta)"
-            if hay_guardadas
-            else "(se proponen en torno a Navidad y Semana Santa; ajústalas si hace falta)"
-        )
-        + "</div>",
-        unsafe_allow_html=True,
-    )
-    trcols = st.columns(3)
-    rangos = []
-    for i, (tc, lbl) in enumerate(zip(trcols, ("1ª evaluación", "2ª evaluación", "3ª evaluación"))):
-        with tc:
-            st.markdown(f"**{lbl}**")
-            a = st.date_input(
-                "Inicio", value=ss.get(f"ses_tr{i}a", deftr[i][0]),
-                min_value=cal.course_start, max_value=cal.course_end,
-                key=f"ses_tr{i}a", format="DD/MM/YYYY", on_change=_invalidar_prog_out,
-            )
-            b = st.date_input(
-                "Fin", value=ss.get(f"ses_tr{i}b", deftr[i][1]),
-                min_value=cal.course_start, max_value=cal.course_end,
-                key=f"ses_tr{i}b", format="DD/MM/YYYY", on_change=_invalidar_prog_out,
-            )
-            rangos.append((a, b))
-    st.caption(
-        "Las horas por día, estas fechas y el festivo local se guardan en "
-        "el proyecto — la próxima vez no hace falta volver a pensarlas."
-    )
-
-    extra = set()
-    if cal.other_holidays:
+    with plegable("ses_fechas", titulo_plegable("Fechas de cada evaluación")):
         st.markdown(
-            '<div class="mini-label">Festivos y días no lectivos a descontar</div>',
+            '<div class="mini-label">Fechas de cada evaluación '
+            + (
+                "(las que ya tenías guardadas en este proyecto; ajústalas si hace falta)"
+                if hay_guardadas
+                else "(se proponen en torno a Navidad y Semana Santa; ajústalas si hace falta)"
+            )
+            + "</div>",
             unsafe_allow_html=True,
         )
-        for i, g in enumerate(cal.other_holidays):
-            rng = (
-                f"{g.start:%d/%m/%Y}" if g.start == g.end
-                else f"{g.start:%d/%m/%Y} – {g.end:%d/%m/%Y}"
-            )
-            if st.checkbox(f"{g.name}  ({rng})", value=ss.get(f"ses_hol{i}", True), key=f"ses_hol{i}"):
-                extra |= g.days
-
-    # Si el proyecto ya trae un festivo local guardado y cae dentro del
-    # curso del calendario cargado, se propone activado con esa fecha.
-    _festivo_guardado = ss.get("sa_festivo_local")
-    _festivo_en_curso = _festivo_guardado is not None and cal.course_start <= _festivo_guardado <= cal.course_end
-    loc = None
-    if st.checkbox(
-        "Añadir fiesta local", value=ss.get("ses_loc_on", _festivo_en_curso), key="ses_loc_on",
-        on_change=_invalidar_prog_out,
-    ):
-        loc = st.date_input(
-            "Fecha de la fiesta local",
-            value=ss.get("ses_loc", _festivo_guardado if _festivo_en_curso else cal.course_start),
-            min_value=cal.course_start, max_value=cal.course_end,
-            key="ses_loc", format="DD/MM/YYYY", on_change=_invalidar_prog_out,
+        trcols = st.columns(3)
+        rangos = []
+        for i, (tc, lbl) in enumerate(zip(trcols, ("1ª evaluación", "2ª evaluación", "3ª evaluación"))):
+            with tc:
+                st.markdown(f"**{lbl}**")
+                a = st.date_input(
+                    "Inicio", value=ss.get(f"ses_tr{i}a", deftr[i][0]),
+                    min_value=cal.course_start, max_value=cal.course_end,
+                    key=f"ses_tr{i}a", format="DD/MM/YYYY", on_change=_invalidar_prog_out,
+                )
+                b = st.date_input(
+                    "Fin", value=ss.get(f"ses_tr{i}b", deftr[i][1]),
+                    min_value=cal.course_start, max_value=cal.course_end,
+                    key=f"ses_tr{i}b", format="DD/MM/YYYY", on_change=_invalidar_prog_out,
+                )
+                rangos.append((a, b))
+        st.caption(
+            "Las horas por día, estas fechas y el festivo local se guardan en "
+            "el proyecto — la próxima vez no hace falta volver a pensarlas."
         )
 
-    margen = st.slider(
-        "Margen de seguridad (% de sesiones que se prevé perder: excursiones, "
-        "actividades, imprevistos…)",
-        min_value=0, max_value=50, value=int(ss.get("ses_margen", 10)), step=1,
-        key="ses_margen",
-    )
-    factor = margen / 100
+    with plegable("ses_fest", titulo_plegable("Festivos y días no lectivos")):
+        extra = set()
+        if cal.other_holidays:
+            st.markdown(
+                '<div class="mini-label">Festivos y días no lectivos a descontar</div>',
+                unsafe_allow_html=True,
+            )
+            for i, g in enumerate(cal.other_holidays):
+                rng = (
+                    f"{g.start:%d/%m/%Y}" if g.start == g.end
+                    else f"{g.start:%d/%m/%Y} – {g.end:%d/%m/%Y}"
+                )
+                if st.checkbox(f"{g.name}  ({rng})", value=ss.get(f"ses_hol{i}", True), key=f"ses_hol{i}"):
+                    extra |= g.days
 
-    no_lectivos = cal.holiday_days | extra | ({loc} if loc else set())
-    resultados = [contar_evaluacion(a, b, ses_dia, no_lectivos, factor) for a, b in rangos]
+        # Si el proyecto ya trae un festivo local guardado y cae dentro del
+        # curso del calendario cargado, se propone activado con esa fecha.
+        _festivo_guardado = ss.get("sa_festivo_local")
+        _festivo_en_curso = _festivo_guardado is not None and cal.course_start <= _festivo_guardado <= cal.course_end
+        loc = None
+        if st.checkbox(
+            "Añadir fiesta local", value=ss.get("ses_loc_on", _festivo_en_curso), key="ses_loc_on",
+            on_change=_invalidar_prog_out,
+        ):
+            loc = st.date_input(
+                "Fecha de la fiesta local",
+                value=ss.get("ses_loc", _festivo_guardado if _festivo_en_curso else cal.course_start),
+                min_value=cal.course_start, max_value=cal.course_end,
+                key="ses_loc", format="DD/MM/YYYY", on_change=_invalidar_prog_out,
+            )
 
-    st.dataframe(
-        pd.DataFrame(
-            [
-                {
-                    "Evaluación": lbl,
-                    "Días lectivos": c.dias_lectivos,
-                    "Días con clase": c.dias_con_clase,
-                    "Sesiones": c.sesiones,
-                    f"Sesiones −{margen}%": c.sesiones_ajustadas,
-                    "Festivos restados": c.festivos_restados,
-                }
-                for lbl, c in zip(("1ª", "2ª", "3ª"), resultados)
-            ]
-        ),
-        hide_index=True, use_container_width=True,
-    )
-    st.caption(
-        f"Total curso: **{sum(c.sesiones for c in resultados)} sesiones** "
-        f"({sum(c.sesiones_ajustadas for c in resultados)} con el margen) · "
-        f"{sum(c.dias_lectivos for c in resultados)} días lectivos"
-    )
+    with plegable("ses_res", titulo_plegable("Resultado")):
+        margen = st.slider(
+            "Margen de seguridad (% de sesiones que se prevé perder: excursiones, "
+            "actividades, imprevistos…)",
+            min_value=0, max_value=50, value=int(ss.get("ses_margen", 10)), step=1,
+            key="ses_margen",
+        )
+        factor = margen / 100
 
-    ss._ses_prev = {
-        tri: float(c.sesiones_ajustadas) for tri, c in zip(TRIMESTRES, resultados)
-    }
+        no_lectivos = cal.holiday_days | extra | ({loc} if loc else set())
+        resultados = [contar_evaluacion(a, b, ses_dia, no_lectivos, factor) for a, b in rangos]
 
-    def _volcar():
-        for tri, val in st.session_state.get("_ses_prev", {}).items():
-            st.session_state[f"sa_prev_{tri}"] = val
-            st.session_state.sa_previstas[tri] = val
-        st.session_state.pop("prog_out", None)
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Evaluación": lbl,
+                        "Días lectivos": c.dias_lectivos,
+                        "Días con clase": c.dias_con_clase,
+                        "Sesiones": c.sesiones,
+                        f"Sesiones −{margen}%": c.sesiones_ajustadas,
+                        "Festivos restados": c.festivos_restados,
+                    }
+                    for lbl, c in zip(("1ª", "2ª", "3ª"), resultados)
+                ]
+            ),
+            hide_index=True, use_container_width=True,
+        )
+        st.caption(
+            f"Total curso: **{sum(c.sesiones for c in resultados)} sesiones** "
+            f"({sum(c.sesiones_ajustadas for c in resultados)} con el margen) · "
+            f"{sum(c.dias_lectivos for c in resultados)} días lectivos"
+        )
 
-    st.button(
-        f"Usar estas sesiones (con el margen del {margen}%) como horas previstas "
-        "de cada trimestre",
-        key="ses_apply", type="primary", on_click=_volcar,
-    )
+        ss._ses_prev = {
+            tri: float(c.sesiones_ajustadas) for tri, c in zip(TRIMESTRES, resultados)
+        }
+
+        def _volcar():
+            for tri, val in st.session_state.get("_ses_prev", {}).items():
+                st.session_state[f"sa_prev_{tri}"] = val
+                st.session_state.sa_previstas[tri] = val
+            st.session_state.pop("prog_out", None)
+
+        st.button(
+            f"Usar estas sesiones (con el margen del {margen}%) como horas previstas "
+            "de cada trimestre",
+            key="ses_apply", type="primary", on_click=_volcar,
+        )
 
 
 def _ipf_cargar(p_por_ce, pil_por_il, ce_ced, ce_list):
@@ -1353,69 +1361,23 @@ def _ipf_cargar(p_por_ce, pil_por_il, ce_ced, ce_list):
 
 def _ajuste_pesos(il_rows, ce_list, ce_ced, ce_p, sits):
     """Pestaña «Ajuste de pesos»: el panel de restricciones (ui/ajuste.py) y,
-    debajo, el resumen jerárquico por categorías."""
+    debajo, la tabla resumen por niveles (ui/distribuciones.py)."""
     from ui import ajuste as ui_ajuste
+    from ui import distribuciones as ui_distribuciones
 
     ss = st.session_state
-    ui_ajuste.pintar(
-        il_rows, ce_list, ce_p, sits,
-        tabla_html=_tabla_html,
-        cargar=lambda p, q: _ipf_cargar(p, q, ce_ced, ce_list),
-    )
+    with plegable("aj_panel", titulo_plegable("Restricciones y resultado")):
+        ui_ajuste.pintar(
+            il_rows, ce_list, ce_p, sits,
+            tabla_html=_tabla_html,
+            cargar=lambda p, q: _ipf_cargar(p, q, ce_ced, ce_list),
+        )
 
-    # Resumen por niveles: el orden de las categorías (de izquierda a derecha)
-    # son los niveles; una a la derecha subdivide la anterior y vacía = solo la anterior.
-    _cats_niv = [c for c in ss.get("il_categorias", []) if c["nombre"]]
-    if _cats_niv and il_rows:
-        from tools.categorias import tabla_por_niveles
-
-        with st.expander("Resumen por categorías (niveles)", expanded=False):
-            st.caption(
-                "Cada categoría subdivide la anterior (el orden es el de las columnas de "
-                "Indicadores de logro). Un indicador sin opción en una categoría se queda en la "
-                "de su izquierda."
-            )
-            import html as _html
-
-            _fm = lambda v: f"{v:.2f}".rstrip("0").rstrip(".") + " %"
-            _e = _html.escape
-            _borde = "1px solid #D6DEE8"
-            _th = ("padding:5px 9px;background:#0F5CA8;color:#fff;text-align:center;"
-                   f"border:{_borde};")
-            _n_niv = len(_cats_niv)
-            if _n_niv > 1:
-                _n_niv = st.selectbox(
-                    "Niveles que se enseñan", list(range(1, _n_niv + 1)), index=_n_niv - 1,
-                    format_func=lambda n: f"{n}: " + " › ".join(c["nombre"] for c in _cats_niv[:n]),
-                    key="ipf_niveles",
-                )
-            _cats_v = _cats_niv[:_n_niv]
-            _nom_sub = " · ".join(c["nombre"] for c in _cats_v[1:])
-            _cab = [_cats_v[0]["nombre"], "Peso"] + ([_nom_sub, "Peso"] if _nom_sub else []) + ["Criterios"]
-            _cuerpo = []
-            for gi, g in enumerate(tabla_por_niveles(il_rows, _cats_v, ce_p)):
-                _bg = "#E6EEF8" if gi % 2 == 0 else "#FFFFFF"
-                _mas = len(g["lineas"]) > 1
-                for i, ln in enumerate(g["lineas"]):
-                    # trazo grueso azul al empezar cada categoría principal
-                    _top = "border-top:3px solid #0F5CA8;" if i == 0 else ""
-                    _td = f"padding:4px 9px;background:{_bg};border:{_borde};{_top}vertical-align:middle;"
-                    _c = []
-                    if i == 0:
-                        _rs = f' rowspan="{len(g["lineas"])}"'
-                        _c.append(f'<td{_rs} style="{_td}font-weight:700;">{_e(g["nombre"])}</td>')
-                        _c.append(f'<td{_rs} style="{_td}font-weight:700;">{_fm(g["peso"])}</td>')
-                    if _nom_sub:
-                        _c.append(f'<td style="{_td}">{_e(ln["sub"] or (g["nombre"] if _mas else ""))}</td>')
-                        _c.append(f'<td style="{_td}">{_fm(ln["peso"]) if _mas else ""}</td>')
-                    _c.append(f'<td style="{_td}">{_e(" ".join(ln["ce"]))}</td>')
-                    _cuerpo.append("<tr>" + "".join(_c) + "</tr>")
-            st.markdown(
-                '<table style="border-collapse:collapse;width:100%;font-size:0.9rem;'
-                'margin-bottom:0.6rem"><thead><tr>'
-                + "".join(f'<th style="{_th}">{_e(h)}</th>' for h in _cab)
-                + "</tr></thead><tbody>" + "".join(_cuerpo) + "</tbody></table>",
-                unsafe_allow_html=True,
+    # La misma tabla dinámica de «Gráficos y distribuciones», aquí a mano.
+    if il_rows:
+        with plegable("aj_resumen", titulo_plegable("Tabla resumen por niveles")):
+            ui_distribuciones.tabla_dinamica(
+                il_rows, ss.get("il_categorias", []), ce_p, prefijo="ajres"
             )
 
 
@@ -1632,7 +1594,7 @@ if page == "Diseño de la programación":
             "Indicadores de logro",
             "Ajuste de pesos",
             "Distribución CE × SA",
-            "Peso final por instrumento",
+            "Gráficos y distribuciones",
         ])
 
         # ───────────────── PESTAÑA: SITUACIONES DE APRENDIZAJE ─────────────────
@@ -1684,139 +1646,140 @@ if page == "Diseño de la programación":
                 ]
                 st.session_state.sa_grid_rows = _sa_recompute(_init)
 
-            calc_box = st.container()
-            st.divider()
+            with plegable("sa_horas", titulo_plegable("Horas por trimestre")):
+                calc_box = st.container()
 
-            st.markdown(
-                '<div class="mini-label">SA · EV (trimestre) · Descripción · Horas · '
-                "<b>% horas</b> (se recalcula al pulsar Actualizar) · marca la casilla y "
-                "pulsa Borrar</div>",
-                unsafe_allow_html=True,
-            )
-            sc1, sc2, sc3, _sc = st.columns([0.9, 1.15, 0.85, 4.1])
-            sa_add_click = sc1.button("Añadir fila", use_container_width=True, key="sa_add")
-            sa_del_click = sc2.button("Borrar marcadas", use_container_width=True, key="sa_del")
-            sa_upd_click = sc3.button("Actualizar", use_container_width=True, type="primary", key="sa_upd")
+            with plegable("sa_tabla", titulo_plegable("Situaciones de aprendizaje")):
+                st.markdown(
+                    '<div class="mini-label">SA · EV (trimestre) · Descripción · Horas · '
+                    "<b>% horas</b> (se recalcula al pulsar Actualizar) · marca la casilla y "
+                    "pulsa Borrar</div>",
+                    unsafe_allow_html=True,
+                )
+                sc1, sc2, sc3, _sc = st.columns([0.9, 1.15, 0.85, 4.1])
+                sa_add_click = sc1.button("Añadir fila", use_container_width=True, key="sa_add")
+                sa_del_click = sc2.button("Borrar marcadas", use_container_width=True, key="sa_del")
+                sa_upd_click = sc3.button("Actualizar", use_container_width=True, type="primary", key="sa_upd")
 
-            col_edit, col_pie = st.columns([3.2, 2], gap="medium")
+                col_edit, col_pie = st.columns([3.2, 2], gap="medium")
 
-            with col_edit:
-                _sa_df = pd.DataFrame(
-                    [
+                with col_edit:
+                    _sa_df = pd.DataFrame(
+                        [
+                            {
+                                "X": False,
+                                "SA": r["SA"],
+                                "EV": "" if r["EV"] in (None, "") else str(int(r["EV"])),
+                                "DSA": "" if r["DSA"] is None else str(r["DSA"]),
+                                "HSA": r["HSA"],
+                                "% horas": r["PCT"],
+                            }
+                            for r in st.session_state.sa_grid_rows
+                        ],
+                        columns=["X", "SA", "EV", "DSA", "HSA", "% horas"],
+                    )
+                    _sa_df["X"] = _sa_df["X"].astype(bool)
+                    _sa_df["EV"] = _sa_df["EV"].astype(str)
+                    _sa_df["DSA"] = _sa_df["DSA"].astype(str)
+                    _gb = GridOptionsBuilder.from_dataframe(_sa_df)
+                    _gb.configure_default_column(editable=True, resizable=True, sortable=False, filter=False)
+                    _gb.configure_column("X", headerName="", editable=True, width=44, pinned="left",
+                                         cellRenderer="agCheckboxCellRenderer",
+                                         cellEditor="agCheckboxCellEditor", cellDataType="boolean")
+                    _gb.configure_column("SA", headerName="SA (nº)", width=82, cellDataType="number",
+                                         type=["numericColumn"])
+                    _gb.configure_column("EV", headerName="EV (trim.)", width=96, cellDataType="text",
+                                         cellEditor="agSelectCellEditor",
+                                         cellEditorParams={"values": [""] + [str(t) for t in TRIMESTRES]})
+                    _gb.configure_column("DSA", headerName="Descripción", flex=1, minWidth=220,
+                                         cellDataType="text", tooltipField="DSA")
+                    _gb.configure_column("HSA", headerName="Horas", width=82, cellDataType="number",
+                                         type=["numericColumn"])
+                    _gb.configure_column(
+                        "% horas", editable=False, width=94, cellDataType="number",
+                        valueFormatter=JsCode(
+                            "function(p){return p.value==null?'':Number(p.value).toFixed(1)+' %'}"
+                        ),
+                    )
+                    _gb.configure_grid_options(enableBrowserTooltips=True, tooltipShowDelay=300, rowHeight=30)
+                    _sa_grid = AgGrid(
+                        _sa_df, gridOptions=_gb.build(),
+                        update_on=[("cellValueChanged", 300)],
+                        allow_unsafe_jscode=True, fit_columns_on_grid_load=False,
+                        custom_css=AGGRID_GRID_CSS,
+                        height=min(430, 42 + 30 * len(_sa_df)),
+                        theme="balham", key=f"sa_grid_{st.session_state.sa_nonce}",
+                    )
+
+                _sg = pd.DataFrame(_sa_grid["data"])
+                if _sg.empty or "SA" not in _sg.columns:
+                    _sg = _sa_df.copy()
+
+                def _truthy(v):
+                    return str(v).strip().lower() in ("true", "1", "yes", "x")
+
+                sa_pending = [
+                    {"SA": r.get("SA"), "EV": r.get("EV"), "DSA": r.get("DSA"), "HSA": r.get("HSA")}
+                    for _, r in _sg.iterrows()
+                ]
+                sa_del_flags = [_truthy(r.get("X")) for _, r in _sg.iterrows()]
+
+                if sa_add_click:
+                    _rows = _sa_recompute(sa_pending)
+                    _exist = [r["SA"] for r in _rows if r["SA"] is not None]
+                    _rows.append(
                         {
-                            "X": False,
-                            "SA": r["SA"],
-                            "EV": "" if r["EV"] in (None, "") else str(int(r["EV"])),
-                            "DSA": "" if r["DSA"] is None else str(r["DSA"]),
-                            "HSA": r["HSA"],
-                            "% horas": r["PCT"],
+                            "SA": (max(_exist) + 1) if _exist else 1,
+                            "EV": None, "DSA": "", "HSA": None, "PCT": 0.0,
                         }
-                        for r in st.session_state.sa_grid_rows
-                    ],
-                    columns=["X", "SA", "EV", "DSA", "HSA", "% horas"],
-                )
-                _sa_df["X"] = _sa_df["X"].astype(bool)
-                _sa_df["EV"] = _sa_df["EV"].astype(str)
-                _sa_df["DSA"] = _sa_df["DSA"].astype(str)
-                _gb = GridOptionsBuilder.from_dataframe(_sa_df)
-                _gb.configure_default_column(editable=True, resizable=True, sortable=False, filter=False)
-                _gb.configure_column("X", headerName="", editable=True, width=44, pinned="left",
-                                     cellRenderer="agCheckboxCellRenderer",
-                                     cellEditor="agCheckboxCellEditor", cellDataType="boolean")
-                _gb.configure_column("SA", headerName="SA (nº)", width=82, cellDataType="number",
-                                     type=["numericColumn"])
-                _gb.configure_column("EV", headerName="EV (trim.)", width=96, cellDataType="text",
-                                     cellEditor="agSelectCellEditor",
-                                     cellEditorParams={"values": [""] + [str(t) for t in TRIMESTRES]})
-                _gb.configure_column("DSA", headerName="Descripción", flex=1, minWidth=220,
-                                     cellDataType="text", tooltipField="DSA")
-                _gb.configure_column("HSA", headerName="Horas", width=82, cellDataType="number",
-                                     type=["numericColumn"])
-                _gb.configure_column(
-                    "% horas", editable=False, width=94, cellDataType="number",
-                    valueFormatter=JsCode(
-                        "function(p){return p.value==null?'':Number(p.value).toFixed(1)+' %'}"
-                    ),
-                )
-                _gb.configure_grid_options(enableBrowserTooltips=True, tooltipShowDelay=300, rowHeight=30)
-                _sa_grid = AgGrid(
-                    _sa_df, gridOptions=_gb.build(),
-                    update_on=[("cellValueChanged", 300)],
-                    allow_unsafe_jscode=True, fit_columns_on_grid_load=False,
-                    custom_css=AGGRID_GRID_CSS,
-                    height=min(430, 42 + 30 * len(_sa_df)),
-                    theme="balham", key=f"sa_grid_{st.session_state.sa_nonce}",
-                )
+                    )
+                    st.session_state.sa_grid_rows = _rows
+                    st.session_state.sa_nonce += 1
+                    st.session_state.pop("prog_out", None)
+                    st.rerun()
+                if sa_del_click and any(sa_del_flags):
+                    st.session_state.sa_grid_rows = _sa_recompute(
+                        [p for p, d in zip(sa_pending, sa_del_flags) if not d]
+                    )
+                    st.session_state.sa_nonce += 1
+                    st.session_state.pop("prog_out", None)
+                    st.rerun()
+                if sa_upd_click:
+                    st.session_state.sa_grid_rows = _sa_recompute(sa_pending)
+                    st.session_state.sa_nonce += 1
+                    st.session_state.pop("prog_out", None)
+                    st.rerun()
 
-            _sg = pd.DataFrame(_sa_grid["data"])
-            if _sg.empty or "SA" not in _sg.columns:
-                _sg = _sa_df.copy()
+                _sa_live = _sa_recompute(sa_pending)
+                if _sa_sig(_sa_live) != _sa_sig(st.session_state.sa_grid_rows):
+                    st.info("Hay cambios en las situaciones. Pulsa **Actualizar** para recalcular el % de horas.")
 
-            def _truthy(v):
-                return str(v).strip().lower() in ("true", "1", "yes", "x")
+                sits = [
+                    Situacion(sa=r["SA"], ev=r["EV"], dsa=r["DSA"], hsa=r["HSA"])
+                    for r in _sa_live
+                ]
+                shares = hsa_share(sits)
+                pie_png = build_pie_png(shares)
+                total_h = sum(float(s.hsa) for s in sits if s.hsa)
 
-            sa_pending = [
-                {"SA": r.get("SA"), "EV": r.get("EV"), "DSA": r.get("DSA"), "HSA": r.get("HSA")}
-                for _, r in _sg.iterrows()
-            ]
-            sa_del_flags = [_truthy(r.get("X")) for _, r in _sg.iterrows()]
+                with col_edit:
+                    components.html(build_table_copy_html(shares), height=38)
 
-            if sa_add_click:
-                _rows = _sa_recompute(sa_pending)
-                _exist = [r["SA"] for r in _rows if r["SA"] is not None]
-                _rows.append(
-                    {
-                        "SA": (max(_exist) + 1) if _exist else 1,
-                        "EV": None, "DSA": "", "HSA": None, "PCT": 0.0,
-                    }
-                )
-                st.session_state.sa_grid_rows = _rows
-                st.session_state.sa_nonce += 1
-                st.session_state.pop("prog_out", None)
-                st.rerun()
-            if sa_del_click and any(sa_del_flags):
-                st.session_state.sa_grid_rows = _sa_recompute(
-                    [p for p, d in zip(sa_pending, sa_del_flags) if not d]
-                )
-                st.session_state.sa_nonce += 1
-                st.session_state.pop("prog_out", None)
-                st.rerun()
-            if sa_upd_click:
-                st.session_state.sa_grid_rows = _sa_recompute(sa_pending)
-                st.session_state.sa_nonce += 1
-                st.session_state.pop("prog_out", None)
-                st.rerun()
-
-            _sa_live = _sa_recompute(sa_pending)
-            if _sa_sig(_sa_live) != _sa_sig(st.session_state.sa_grid_rows):
-                st.info("Hay cambios en las situaciones. Pulsa **Actualizar** para recalcular el % de horas.")
-
-            sits = [
-                Situacion(sa=r["SA"], ev=r["EV"], dsa=r["DSA"], hsa=r["HSA"])
-                for r in _sa_live
-            ]
-            shares = hsa_share(sits)
-            pie_png = build_pie_png(shares)
-            total_h = sum(float(s.hsa) for s in sits if s.hsa)
-
-            with col_edit:
-                components.html(build_table_copy_html(shares), height=38)
-
-            with col_pie:
-                st.markdown('<div class="mini-label">Reparto de horas</div>', unsafe_allow_html=True)
-                if shares:
-                    st.image(pie_png, use_container_width=True)
-                    bcol1, bcol2 = st.columns(2)
-                    with bcol1:
-                        components.html(build_image_copy_html(pie_png), height=38)
-                    with bcol2:
-                        st.download_button(
-                            "Descargar PNG", data=pie_png,
-                            file_name="reparto_horas_SA.png", mime="image/png",
-                            use_container_width=True,
-                        )
-                else:
-                    st.caption("Añade situaciones con horas para ver el gráfico.")
+                with col_pie:
+                    st.markdown('<div class="mini-label">Reparto de horas</div>', unsafe_allow_html=True)
+                    if shares:
+                        st.image(pie_png, use_container_width=True)
+                        bcol1, bcol2 = st.columns(2)
+                        with bcol1:
+                            components.html(build_image_copy_html(pie_png), height=38)
+                        with bcol2:
+                            st.download_button(
+                                "Descargar PNG", data=pie_png,
+                                file_name="reparto_horas_SA.png", mime="image/png",
+                                use_container_width=True,
+                            )
+                    else:
+                        st.caption("Añade situaciones con horas para ver el gráfico.")
 
             # Validaciones
             errores = []
@@ -2087,245 +2050,246 @@ if page == "Diseño de la programación":
             ui_categorias.pintar(lambda filas: il_recompute(filas, ce_ced, ce_list))
             _cats = st.session_state.get("il_categorias", [])
 
-            ac1, ac2, ac3, ac4, ac5, _ = st.columns([1.7, 0.8, 1.15, 1.15, 0.9, 1.6])
-            add_ce = ac1.selectbox("Criterio", ce_list, key="il_add_ce", label_visibility="collapsed")
-            add_n = ac2.number_input("nº", 1, 20, 1, key="il_add_n", label_visibility="collapsed")
-            add_click = ac3.button("Añadir al criterio", use_container_width=True)
-            del_click = ac4.button("Borrar marcadas", use_container_width=True)
-            upd_click = ac5.button("Actualizar", use_container_width=True, type="primary")
+            with plegable("il_tabla", titulo_plegable("Tabla de indicadores de logro")):
+                ac1, ac2, ac3, ac4, ac5, _ = st.columns([1.7, 0.8, 1.15, 1.15, 0.9, 1.6])
+                add_ce = ac1.selectbox("Criterio", ce_list, key="il_add_ce", label_visibility="collapsed")
+                add_n = ac2.number_input("nº", 1, 20, 1, key="il_add_n", label_visibility="collapsed")
+                add_click = ac3.button("Añadir al criterio", use_container_width=True)
+                del_click = ac4.button("Borrar marcadas", use_container_width=True)
+                upd_click = ac5.button("Actualizar", use_container_width=True, type="primary")
 
-            il_df = pd.DataFrame(
-                [
-                    {
-                        "X": False,
-                        "CE": r["CE"], "CED": r["CED"], "IL": r["IL"],
-                        "PIL": r["PIL"], "PIL%": r["PIL%"] * 100,
-                        "DIL": r["DIL"], "DO": r["DO"], "CON": r["CON"], "CT": r["CT"],
-                        "IE": r["IE"], "CC": r["CC"], "AE": r["AE"],
-                        "SA": "" if r["SA"] in (None, "") else str(r["SA"]),
-                        **{
-                            categorias_def.columna(c["id"]): categorias_def.nombre_de_opcion(
-                                c, (r.get("CAT") or {}).get(c["id"])
-                            )
-                            for c in _cats
-                        },
-                        "__shade": False,  # se calcula justo debajo
-                        "_pick": "",  # aviso de clic en CON (ver onCellClicked)
-                    }
-                    for r in st.session_state.il_rows
-                ],
-                columns=["X", "CE", "CED", "IL", "PIL", "PIL%", "DIL", "DO",
-                         "CON", "CT", "IE", "CC", "AE", "SA",
-                         *[categorias_def.columna(c["id"]) for c in _cats],
-                         "__shade", "_pick"],
-            )
-            # sombreado alterno por CE contando solo las filas que se ven
-            _ce_seq = list(dict.fromkeys(
-                ce for ce, sa in zip(il_df["CE"], il_df["SA"])
-                if _filtro_val is None or sa == _filtro_val
-            ))
-            _ce_shade = {ce: (i % 2 == 1) for i, ce in enumerate(_ce_seq)}
-            il_df["__shade"] = il_df["CE"].map(lambda c: bool(_ce_shade.get(c)))
-            il_df["X"] = il_df["X"].astype(bool)
-
-            gb = GridOptionsBuilder.from_dataframe(il_df)
-            gb.configure_default_column(editable=True, resizable=True, sortable=False, filter=False)
-            gb.configure_column("__shade", hide=True)
-            gb.configure_column("_pick", hide=True)
-            gb.configure_column(
-                "X", headerName="", editable=True, width=44, pinned="left",
-                cellRenderer="agCheckboxCellRenderer", cellEditor="agCheckboxCellEditor",
-                cellDataType="boolean", headerTooltip="Marca y pulsa «Borrar»",
-            )
-            gb.configure_column("CE", width=78, pinned="left", cellEditor="agSelectCellEditor",
-                                cellEditorParams={"values": ce_col_opts})
-            gb.configure_column("CED", editable=False, width=130, tooltipField="CED")
-            gb.configure_column("IL", editable=False, width=78)
-            gb.configure_column(
-                "PIL", width=70, type=["numericColumn"],
-                valueFormatter=JsCode(
-                    "function(p){return p.value===''||p.value==null?'':Number(p.value).toFixed(2)}"
-                ),
-            )
-            gb.configure_column(
-                "PIL%", editable=False, width=82,
-                valueFormatter=JsCode(
-                    "function(p){return p.value==null?'':Number(p.value).toFixed(2)+' %'}"
-                ),
-            )
-            gb.configure_column("DIL", width=240, tooltipField="DIL")
-            _pick_cell_style = JsCode(
-                "function(p){return {cursor:'pointer', textDecoration:'underline'}}"
-            )
-            _pick_on_click = JsCode(
-                "function(p){ p.node.setDataValue("
-                "'_pick', p.colDef.field + '|' + String(p.rowIndex) + '|' + Date.now()); }"
-            )
-            gb.configure_column(
-                "DO", width=180, editable=False, tooltipField="DO",
-                headerTooltip="Pulsa una celda para marcar los descriptores operativos con ticks",
-                cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
-            )
-            gb.configure_column(
-                "CON", width=130, editable=False, tooltipField="CON",
-                headerTooltip="Pulsa una celda para marcar los contenidos con ticks",
-                cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
-            )
-            gb.configure_column(
-                "CT", width=80, editable=False, tooltipField="CT",
-                headerTooltip="Pulsa una celda para marcar los elementos transversales con ticks",
-                cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
-            )
-            gb.configure_column("IE", width=140, cellEditor="agSelectCellEditor",
-                                cellEditorParams={"values": _with_existing(aux.get("IE", []), "IE")})
-            gb.configure_column("CC", width=130, cellEditor="agSelectCellEditor",
-                                cellEditorParams={"values": _with_existing(aux.get("CC", []), "CC")})
-            gb.configure_column("AE", width=70, cellEditor="agSelectCellEditor",
-                                cellEditorParams={"values": _with_existing(aux.get("AE", []), "AE")})
-            gb.configure_column("SA", width=62, cellEditor="agSelectCellEditor",
-                                cellEditorParams={"values": [str(x) for x in sa_col_opts]})
-            for _c in _cats:
-                gb.configure_column(
-                    categorias_def.columna(_c["id"]), headerName=_c["nombre"] or "(sin nombre)",
-                    width=130, cellEditor="agSelectCellEditor",
-                    cellEditorParams={"values": [""] + [o["nombre"] for o in _c["opciones"] if o["nombre"]]},
+                il_df = pd.DataFrame(
+                    [
+                        {
+                            "X": False,
+                            "CE": r["CE"], "CED": r["CED"], "IL": r["IL"],
+                            "PIL": r["PIL"], "PIL%": r["PIL%"] * 100,
+                            "DIL": r["DIL"], "DO": r["DO"], "CON": r["CON"], "CT": r["CT"],
+                            "IE": r["IE"], "CC": r["CC"], "AE": r["AE"],
+                            "SA": "" if r["SA"] in (None, "") else str(r["SA"]),
+                            **{
+                                categorias_def.columna(c["id"]): categorias_def.nombre_de_opcion(
+                                    c, (r.get("CAT") or {}).get(c["id"])
+                                )
+                                for c in _cats
+                            },
+                            "__shade": False,  # se calcula justo debajo
+                            "_pick": "",  # aviso de clic en CON (ver onCellClicked)
+                        }
+                        for r in st.session_state.il_rows
+                    ],
+                    columns=["X", "CE", "CED", "IL", "PIL", "PIL%", "DIL", "DO",
+                             "CON", "CT", "IE", "CC", "AE", "SA",
+                             *[categorias_def.columna(c["id"]) for c in _cats],
+                             "__shade", "_pick"],
                 )
-            for _o in _ocultas:
-                gb.configure_column(_o, hide=True)
-            gb.configure_grid_options(
-                enableBrowserTooltips=True,
-                tooltipShowDelay=300,
-                getRowStyle=JsCode(
-                    "function(p){return (p.data && p.data.__shade) "
-                    "? {'background-color':'#E3EEF9'} : null}"
-                ),
-                rowHeight=30,
-            )
-            if _filtro_val is not None:
-                gb.configure_grid_options(
-                    isExternalFilterPresent=JsCode("function(){return true}"),
-                    doesExternalFilterPass=JsCode(
-                        "function(n){return n.data && String(n.data.SA ?? '') === "
-                        + repr(_filtro_val) + "}"
+                # sombreado alterno por CE contando solo las filas que se ven
+                _ce_seq = list(dict.fromkeys(
+                    ce for ce, sa in zip(il_df["CE"], il_df["SA"])
+                    if _filtro_val is None or sa == _filtro_val
+                ))
+                _ce_shade = {ce: (i % 2 == 1) for i, ce in enumerate(_ce_seq)}
+                il_df["__shade"] = il_df["CE"].map(lambda c: bool(_ce_shade.get(c)))
+                il_df["X"] = il_df["X"].astype(bool)
+
+                gb = GridOptionsBuilder.from_dataframe(il_df)
+                gb.configure_default_column(editable=True, resizable=True, sortable=False, filter=False)
+                gb.configure_column("__shade", hide=True)
+                gb.configure_column("_pick", hide=True)
+                gb.configure_column(
+                    "X", headerName="", editable=True, width=44, pinned="left",
+                    cellRenderer="agCheckboxCellRenderer", cellEditor="agCheckboxCellEditor",
+                    cellDataType="boolean", headerTooltip="Marca y pulsa «Borrar»",
+                )
+                gb.configure_column("CE", width=78, pinned="left", cellEditor="agSelectCellEditor",
+                                    cellEditorParams={"values": ce_col_opts})
+                gb.configure_column("CED", editable=False, width=130, tooltipField="CED")
+                gb.configure_column("IL", editable=False, width=78)
+                gb.configure_column(
+                    "PIL", width=70, type=["numericColumn"],
+                    valueFormatter=JsCode(
+                        "function(p){return p.value===''||p.value==null?'':Number(p.value).toFixed(2)}"
                     ),
                 )
-
-            grid = AgGrid(
-                il_df,
-                gridOptions=gb.build(),
-                # todas las filas, también las ocultas por el filtro de SA, y en
-                # su orden: «pending» y los índices de fila cuentan con ello.
-                data_return_mode="AS_INPUT",
-                update_on=[("cellValueChanged", 300)],
-                allow_unsafe_jscode=True,
-                fit_columns_on_grid_load=False,
-                custom_css=AGGRID_LINES_CSS,
-                height=430,
-                theme="balham",
-                key=f"il_grid_{st.session_state.il_nonce}_{filtro_sa}_{'-'.join(sorted(_ocultas))}",
-            )
-
-            # Lo que hay ahora mismo en la rejilla (en su orden actual, sin agrupar).
-            grid_df = pd.DataFrame(grid["data"])
-            if grid_df.empty or "CE" not in grid_df.columns:
-                grid_df = il_df.copy()
-            pending = [_parse_grid_row(r) for _, r in grid_df.iterrows()]
-            # para consumidores externos (Elementos, Programación de aula) se guarda
-            # ya recalculado: con IL/CED/PIL% rellenos.
-            st.session_state.il_pending = il_recompute(pending, ce_ced, ce_list)
-
-            # Clic en la celda CON o CT: abre el panel flotante de esa lista para
-            # esa fila (marca «_pick» vía onCellClicked, se detecta aquí como
-            # cualquier otra edición de la rejilla).
-            if "_pick" in grid_df.columns:
-                for _pi, _mark in enumerate(grid_df["_pick"].tolist()):
-                    _mark = "" if pd.isna(_mark) else str(_mark)
-                    if _mark and _mark != st.session_state.get("il_pick_seen"):
-                        st.session_state.il_pick_seen = _mark
-                        _campo_click = _mark.split("|", 1)[0]
-                        if _campo_click not in ("CON", "CT", "DO"):
-                            _campo_click = "CON"
-                        st.session_state.il_pick_dialog = {"campo": _campo_click, "row_idx": _pi}
-                        break
-
-            _PICK_CONFIG = {
-                "CON": ("contenidos", "cod", "Contenidos de la materia (CON)"),
-                "CT": ("transversales", "num", "Elementos transversales (CT)"),
-                "DO": ("descriptores", "cod", "Descriptores operativos (DO)"),
-            }
-            if st.session_state.get("il_pick_dialog"):
-                _pd_info = st.session_state.il_pick_dialog
-                _el_key, _cod_key, _pd_titulo = _PICK_CONFIG.get(
-                    _pd_info["campo"], _PICK_CONFIG["CON"]
+                gb.configure_column(
+                    "PIL%", editable=False, width=82,
+                    valueFormatter=JsCode(
+                        "function(p){return p.value==null?'':Number(p.value).toFixed(2)+' %'}"
+                    ),
                 )
-                _pd_items = st.session_state.get("elementos", {}).get(_el_key, [])
-                if _pd_info["campo"] == "DO" and 0 <= _pd_info["row_idx"] < len(pending):
-                    # Solo los descriptores del criterio de esa fila (los que
-                    # el currículo vincula a ese CE), más los ya marcados.
-                    _fila_do = pending[_pd_info["row_idx"]]
-                    _rel = set(st.session_state.cur["ce_do"].get(_fila_do["CE"], []))
-                    _rel |= {t.strip() for t in str(_fila_do.get("DO") or "").split(",") if t.strip()}
-                    if _rel:
-                        _pd_items = [it for it in _pd_items if it["cod"] in _rel]
-                _abrir_dialogo_elementos(
-                    _pd_info["campo"], _pd_titulo, _pd_info["row_idx"], pending, _pd_items,
-                    cod_key=_cod_key,
+                gb.configure_column("DIL", width=240, tooltipField="DIL")
+                _pick_cell_style = JsCode(
+                    "function(p){return {cursor:'pointer', textDecoration:'underline'}}"
+                )
+                _pick_on_click = JsCode(
+                    "function(p){ p.node.setDataValue("
+                    "'_pick', p.colDef.field + '|' + String(p.rowIndex) + '|' + Date.now()); }"
+                )
+                gb.configure_column(
+                    "DO", width=180, editable=False, tooltipField="DO",
+                    headerTooltip="Pulsa una celda para marcar los descriptores operativos con ticks",
+                    cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
+                )
+                gb.configure_column(
+                    "CON", width=130, editable=False, tooltipField="CON",
+                    headerTooltip="Pulsa una celda para marcar los contenidos con ticks",
+                    cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
+                )
+                gb.configure_column(
+                    "CT", width=80, editable=False, tooltipField="CT",
+                    headerTooltip="Pulsa una celda para marcar los elementos transversales con ticks",
+                    cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
+                )
+                gb.configure_column("IE", width=140, cellEditor="agSelectCellEditor",
+                                    cellEditorParams={"values": _with_existing(aux.get("IE", []), "IE")})
+                gb.configure_column("CC", width=130, cellEditor="agSelectCellEditor",
+                                    cellEditorParams={"values": _with_existing(aux.get("CC", []), "CC")})
+                gb.configure_column("AE", width=70, cellEditor="agSelectCellEditor",
+                                    cellEditorParams={"values": _with_existing(aux.get("AE", []), "AE")})
+                gb.configure_column("SA", width=62, cellEditor="agSelectCellEditor",
+                                    cellEditorParams={"values": [str(x) for x in sa_col_opts]})
+                for _c in _cats:
+                    gb.configure_column(
+                        categorias_def.columna(_c["id"]), headerName=_c["nombre"] or "(sin nombre)",
+                        width=130, cellEditor="agSelectCellEditor",
+                        cellEditorParams={"values": [""] + [o["nombre"] for o in _c["opciones"] if o["nombre"]]},
+                    )
+                for _o in _ocultas:
+                    gb.configure_column(_o, hide=True)
+                gb.configure_grid_options(
+                    enableBrowserTooltips=True,
+                    tooltipShowDelay=300,
+                    getRowStyle=JsCode(
+                        "function(p){return (p.data && p.data.__shade) "
+                        "? {'background-color':'#E3EEF9'} : null}"
+                    ),
+                    rowHeight=30,
+                )
+                if _filtro_val is not None:
+                    gb.configure_grid_options(
+                        isExternalFilterPresent=JsCode("function(){return true}"),
+                        doesExternalFilterPass=JsCode(
+                            "function(n){return n.data && String(n.data.SA ?? '') === "
+                            + repr(_filtro_val) + "}"
+                        ),
+                    )
+
+                grid = AgGrid(
+                    il_df,
+                    gridOptions=gb.build(),
+                    # todas las filas, también las ocultas por el filtro de SA, y en
+                    # su orden: «pending» y los índices de fila cuentan con ello.
+                    data_return_mode="AS_INPUT",
+                    update_on=[("cellValueChanged", 300)],
+                    allow_unsafe_jscode=True,
+                    fit_columns_on_grid_load=False,
+                    custom_css=AGGRID_LINES_CSS,
+                    height=430,
+                    theme="balham",
+                    key=f"il_grid_{st.session_state.il_nonce}_{filtro_sa}_{'-'.join(sorted(_ocultas))}",
                 )
 
-            def _truthy(v):
-                return str(v).strip().lower() in ("true", "1", "yes", "x")
+                # Lo que hay ahora mismo en la rejilla (en su orden actual, sin agrupar).
+                grid_df = pd.DataFrame(grid["data"])
+                if grid_df.empty or "CE" not in grid_df.columns:
+                    grid_df = il_df.copy()
+                pending = [_parse_grid_row(r) for _, r in grid_df.iterrows()]
+                # para consumidores externos (Elementos, Programación de aula) se guarda
+                # ya recalculado: con IL/CED/PIL% rellenos.
+                st.session_state.il_pending = il_recompute(pending, ce_ced, ce_list)
 
-            del_flags = [_truthy(r.get("X")) for _, r in grid_df.iterrows()]
+                # Clic en la celda CON o CT: abre el panel flotante de esa lista para
+                # esa fila (marca «_pick» vía onCellClicked, se detecta aquí como
+                # cualquier otra edición de la rejilla).
+                if "_pick" in grid_df.columns:
+                    for _pi, _mark in enumerate(grid_df["_pick"].tolist()):
+                        _mark = "" if pd.isna(_mark) else str(_mark)
+                        if _mark and _mark != st.session_state.get("il_pick_seen"):
+                            st.session_state.il_pick_seen = _mark
+                            _campo_click = _mark.split("|", 1)[0]
+                            if _campo_click not in ("CON", "CT", "DO"):
+                                _campo_click = "CON"
+                            st.session_state.il_pick_dialog = {"campo": _campo_click, "row_idx": _pi}
+                            break
 
-            # Botones (reruns "de golpe", no molestos): reconstruyen la tabla ya
-            # agrupada y renumerada, y remontan la rejilla (cambia il_nonce).
-            if add_click:
-                base = list(pending)
-                for _ in range(int(add_n)):
-                    base.append(
-                        {
-                            "CE": add_ce, "CED": "", "IL": "", "PIL": 1, "DIL": "",
-                            "DO": ", ".join(st.session_state.cur["ce_do"].get(add_ce, [])),
-                            "CON": "", "CT": "",
-                            "IE": "", "CC": "", "AE": "",
-                            # con el filtro puesto, nace en esa SA (si no, no se vería)
-                            "SA": int(_filtro_val) if _filtro_val else None,
-                        }
+                _PICK_CONFIG = {
+                    "CON": ("contenidos", "cod", "Contenidos de la materia (CON)"),
+                    "CT": ("transversales", "num", "Elementos transversales (CT)"),
+                    "DO": ("descriptores", "cod", "Descriptores operativos (DO)"),
+                }
+                if st.session_state.get("il_pick_dialog"):
+                    _pd_info = st.session_state.il_pick_dialog
+                    _el_key, _cod_key, _pd_titulo = _PICK_CONFIG.get(
+                        _pd_info["campo"], _PICK_CONFIG["CON"]
                     )
-                st.session_state.il_rows = il_recompute(base, ce_ced, ce_list)
-                st.session_state.il_nonce += 1
-                st.session_state.pop("prog_out", None)
-                st.rerun()
-
-            if del_click and any(del_flags):
-                kept = [p for p, d in zip(pending, del_flags) if not d]
-                st.session_state.il_rows = il_recompute(kept, ce_ced, ce_list)
-                st.session_state.il_nonce += 1
-                st.session_state.pop("prog_out", None)
-                st.rerun()
-
-            if upd_click:
-                st.session_state.il_rows = il_recompute(pending, ce_ced, ce_list)
-                st.session_state.il_nonce += 1
-                st.session_state.pop("prog_out", None)
-                st.rerun()
-
-            # ¿Hay ediciones sin agrupar/renumerar?
-            if _il_sig(il_recompute(pending, ce_ced, ce_list)) != _il_sig(st.session_state.il_rows):
-                st.info("Hay cambios en la tabla. Pulsa **Actualizar** para agrupar por criterio y renumerar los IL.")
-
-            il_errores = []
-            for i, r in enumerate(pending, start=1):
-                if not r["CE"]:
-                    il_errores.append(f"Fila {i}: falta el criterio (CE).")
-                elif r["CE"] not in ce_ced:
-                    il_errores.append(f"Fila {i}: el criterio {r['CE']} no existe en el currículo de la materia.")
-                if r["SA"] not in (None, "") and int(r["SA"]) not in sa_options:
-                    il_errores.append(
-                        f"Fila {i}: la SA {r['SA']} no está en la tabla de situaciones de aprendizaje."
+                    _pd_items = st.session_state.get("elementos", {}).get(_el_key, [])
+                    if _pd_info["campo"] == "DO" and 0 <= _pd_info["row_idx"] < len(pending):
+                        # Solo los descriptores del criterio de esa fila (los que
+                        # el currículo vincula a ese CE), más los ya marcados.
+                        _fila_do = pending[_pd_info["row_idx"]]
+                        _rel = set(st.session_state.cur["ce_do"].get(_fila_do["CE"], []))
+                        _rel |= {t.strip() for t in str(_fila_do.get("DO") or "").split(",") if t.strip()}
+                        if _rel:
+                            _pd_items = [it for it in _pd_items if it["cod"] in _rel]
+                    _abrir_dialogo_elementos(
+                        _pd_info["campo"], _pd_titulo, _pd_info["row_idx"], pending, _pd_items,
+                        cod_key=_cod_key,
                     )
-            if il_errores:
-                st.warning("Indicadores — avisos:\n\n- " + "\n- ".join(il_errores))
+
+                def _truthy(v):
+                    return str(v).strip().lower() in ("true", "1", "yes", "x")
+
+                del_flags = [_truthy(r.get("X")) for _, r in grid_df.iterrows()]
+
+                # Botones (reruns "de golpe", no molestos): reconstruyen la tabla ya
+                # agrupada y renumerada, y remontan la rejilla (cambia il_nonce).
+                if add_click:
+                    base = list(pending)
+                    for _ in range(int(add_n)):
+                        base.append(
+                            {
+                                "CE": add_ce, "CED": "", "IL": "", "PIL": 1, "DIL": "",
+                                "DO": ", ".join(st.session_state.cur["ce_do"].get(add_ce, [])),
+                                "CON": "", "CT": "",
+                                "IE": "", "CC": "", "AE": "",
+                                # con el filtro puesto, nace en esa SA (si no, no se vería)
+                                "SA": int(_filtro_val) if _filtro_val else None,
+                            }
+                        )
+                    st.session_state.il_rows = il_recompute(base, ce_ced, ce_list)
+                    st.session_state.il_nonce += 1
+                    st.session_state.pop("prog_out", None)
+                    st.rerun()
+
+                if del_click and any(del_flags):
+                    kept = [p for p, d in zip(pending, del_flags) if not d]
+                    st.session_state.il_rows = il_recompute(kept, ce_ced, ce_list)
+                    st.session_state.il_nonce += 1
+                    st.session_state.pop("prog_out", None)
+                    st.rerun()
+
+                if upd_click:
+                    st.session_state.il_rows = il_recompute(pending, ce_ced, ce_list)
+                    st.session_state.il_nonce += 1
+                    st.session_state.pop("prog_out", None)
+                    st.rerun()
+
+                # ¿Hay ediciones sin agrupar/renumerar?
+                if _il_sig(il_recompute(pending, ce_ced, ce_list)) != _il_sig(st.session_state.il_rows):
+                    st.info("Hay cambios en la tabla. Pulsa **Actualizar** para agrupar por criterio y renumerar los IL.")
+
+                il_errores = []
+                for i, r in enumerate(pending, start=1):
+                    if not r["CE"]:
+                        il_errores.append(f"Fila {i}: falta el criterio (CE).")
+                    elif r["CE"] not in ce_ced:
+                        il_errores.append(f"Fila {i}: el criterio {r['CE']} no existe en el currículo de la materia.")
+                    if r["SA"] not in (None, "") and int(r["SA"]) not in sa_options:
+                        il_errores.append(
+                            f"Fila {i}: la SA {r['SA']} no está en la tabla de situaciones de aprendizaje."
+                        )
+                if il_errores:
+                    st.warning("Indicadores — avisos:\n\n- " + "\n- ".join(il_errores))
 
             # Resumen por criterio (como la hoja RESUMEN) + copiar para Word.
             from tools.indicadores_logro import resumen_por_ce
@@ -2346,21 +2310,21 @@ if page == "Diseño de la programación":
                 ]
                 for r in _res
             ]
-            _res_table = render_word_table_html(_res_headers, _res_rows)
-            st.markdown('<div class="mini-label">Resumen por criterio</div>', unsafe_allow_html=True)
-            components.html(
-                build_html_table_copy_html(
-                    _res_table, btn_id="il-copy-res", fn="ilCopyRes",
-                    label="Copiar resumen (Word)",
-                ),
-                height=40,
-            )
-            if st.toggle("Ver resumen por criterio", key="il_ver_resumen"):
-                st.dataframe(
-                    zebra_styler(pd.DataFrame(_res_rows, columns=_res_headers)),
-                    use_container_width=True,
-                    hide_index=True,
+            with plegable("il_resumen", titulo_plegable("Resumen por criterio")):
+                _res_table = render_word_table_html(_res_headers, _res_rows)
+                components.html(
+                    build_html_table_copy_html(
+                        _res_table, btn_id="il-copy-res", fn="ilCopyRes",
+                        label="Copiar resumen (Word)",
+                    ),
+                    height=40,
                 )
+                if st.toggle("Ver resumen por criterio", key="il_ver_resumen"):
+                    st.dataframe(
+                        zebra_styler(pd.DataFrame(_res_rows, columns=_res_headers)),
+                        use_container_width=True,
+                        hide_index=True,
+                    )
 
         # ─── PESTAÑA: AJUSTE DE PESOS ───
         with _tab_aj:
@@ -2469,43 +2433,13 @@ if page == "Diseño de la programación":
                     use_container_width=True, key="dl_cmp_png",
                 )
 
-        # ─────── PESTAÑA: PESO FINAL POR INSTRUMENTO DE EVALUACIÓN ───────
+        # ─────── PESTAÑA: GRÁFICOS Y DISTRIBUCIONES ───────
         with _tab_pf:
-            from tools.indicadores_logro import peso_por_ie
-            from tools.situaciones_informe import build_pie_png_simple
+            from ui import distribuciones as ui_distribuciones
 
-            _ie = peso_por_ie(il_recompute(pending, ce_ced, ce_list), ce_p)
-            _ie_headers = ["Instrumento de evaluación", "% acumulado"]
-            _ie_rows = [
-                [k, f"{v * 100:.2f}".replace(".", ",") + " %"] for k, v in _ie
-            ]
-            _ie_rows.append(
-                ["Total", f"{sum(v for _, v in _ie) * 100:.2f}".replace(".", ",") + " %"]
+            ui_distribuciones.pintar(
+                il_recompute(pending, ce_ced, ce_list), ce_p, sits, tabla_html=_tabla_html
             )
-            _iec1, _iec2 = st.columns([2, 2.3], gap="large")
-            with _iec1:
-                st.markdown(_tabla_html(_ie_headers, _ie_rows), unsafe_allow_html=True)
-                components.html(
-                    build_html_table_copy_html(
-                        render_word_table_html(_ie_headers, _ie_rows),
-                        btn_id="ie-copy-tab", fn="ieCopyTab", label="Copiar tabla (Word)",
-                    ),
-                    height=40,
-                )
-            with _iec2:
-                _ie_png = build_pie_png_simple(
-                    [k for k, _ in _ie], [v for _, v in _ie],
-                    titulo="Peso por instrumento de evaluación", leyenda="Instrumento",
-                )
-                st.image(_ie_png, use_container_width=True)
-                _g1, _g2 = st.columns(2)
-                with _g1:
-                    components.html(build_image_copy_html(_ie_png), height=40)
-                with _g2:
-                    st.download_button(
-                        "Descargar PNG", data=_ie_png, file_name="peso_por_IE.png",
-                        mime="image/png", use_container_width=True, key="dl_ie_png",
-                    )
 
 # PÁGINA: CONTENIDOS
 elif page == "Contenidos":
@@ -2714,16 +2648,16 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
         with _tab_pad:
             if _tab_pad.open:
                 _cortos = [k for k in ss.pa_campos_datos if k not in _LARGOS]
-                _seccion("Grupo")
-                _cc = st.columns(2)
-                for i, k in enumerate(_cortos):
-                    ss.pa_datos[k] = _cc[i % 2].text_input(_hum(k), value=ss.pa_datos.get(k, ""), key=f"pad_{k}",
-                                                        on_change=_pad_sync, args=(k,))
-                _seccion("Características del grupo y evaluación")
-                for k in ss.pa_campos_datos:
-                    if k in _LARGOS:
-                        ss.pa_datos[k] = st.text_area(_hum(k), value=ss.pa_datos.get(k, ""), key=f"pad_{k}", height=90,
-                                                   on_change=_pad_sync, args=(k,))
+                with plegable("pad_grupo", titulo_plegable("Grupo")):
+                    _cc = st.columns(2)
+                    for i, k in enumerate(_cortos):
+                        ss.pa_datos[k] = _cc[i % 2].text_input(_hum(k), value=ss.pa_datos.get(k, ""), key=f"pad_{k}",
+                                                            on_change=_pad_sync, args=(k,))
+                with plegable("pad_eval", titulo_plegable("Características del grupo y evaluación")):
+                    for k in ss.pa_campos_datos:
+                        if k in _LARGOS:
+                            ss.pa_datos[k] = st.text_area(_hum(k), value=ss.pa_datos.get(k, ""), key=f"pad_{k}", height=90,
+                                                       on_change=_pad_sync, args=(k,))
 
         # ── PESTAÑA: Campos de la programación de aula de cada SA. Se emparejan
         # por título (las ediciones de la sesión se guardan por título de SA y

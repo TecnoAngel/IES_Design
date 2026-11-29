@@ -33,6 +33,7 @@ from typing import Callable
 import streamlit as st
 
 from tools import redaccion as red
+from ui.plegable import plegable
 
 MAX_FILAS_VISTA = 12  # filas que enseña la vista previa de una tabla automática
 
@@ -165,13 +166,14 @@ def _texto(elem: dict) -> None:
         st.text_area(etiqueta, height=_alto(ss[key]), **comun)
 
 
-def _cabecera(elem: dict, tipo: str) -> None:
-    st.markdown(
-        f'<div class="red-tit">{escape(elem["etiqueta"])} '
-        f'<span class="pa-tag info">{tipo}</span></div>'
-        + (f'<div class="red-ayuda">{escape(elem["ayuda"])}</div>' if elem["ayuda"] else ""),
-        unsafe_allow_html=True,
-    )
+def _tit(texto: str, tipo: str) -> str:
+    return (f'<div class="red-tit">{escape(texto)} '
+            f'<span class="pa-tag info">{tipo}</span></div>')
+
+
+def _ayuda(texto: str) -> None:
+    if texto:
+        st.markdown(f'<div class="red-ayuda">{escape(texto)}</div>', unsafe_allow_html=True)
 
 
 def _tabla(elem: dict) -> None:
@@ -180,28 +182,29 @@ def _tabla(elem: dict) -> None:
     filas = ss.red["tablas"].setdefault(clave, [])
     anchos = [c[1] for c in elem["columnas"]] + [0.45]
     with st.container(key=f"redbox_tabla_{clave}"):
-        _cabecera(elem, "Tabla")
-        if filas:
-            cab = st.columns(anchos)
-            for j, (nombre, _a, _l) in enumerate(elem["columnas"]):
-                cab[j].markdown(f'<div class="red-col">{escape(nombre)}</div>', unsafe_allow_html=True)
-        for i, fila in enumerate(filas):
-            cols = st.columns(anchos)
-            for j, (nombre, _a, largo) in enumerate(elem["columnas"]):
-                key = f"redw_c_{clave}_{i}_{j}"
-                ss[key] = fila.get(nombre, "")
-                comun = dict(key=key, label_visibility="collapsed",
-                             on_change=_al_cambiar_celda, args=(clave, i, nombre, key))
-                if largo:
-                    cols[j].text_area(nombre, height=_alto(ss[key]) if ss[key] else 68, **comun)
-                else:
-                    cols[j].text_input(nombre, **comun)
-            cols[-1].button(":material/delete:", key=f"redw_del_{clave}_{i}", help="Quitar esta fila",
-                            on_click=_quitar_fila, args=(clave, i))
-        if not filas:
-            st.caption("Sin filas: esta tabla no saldrá en el documento.")
-        st.button("Añadir fila", key=f"redw_add_{clave}", icon=":material/add:",
-                  on_click=_anadir_fila, args=(elem,))
+        with plegable(f"red_{clave}", _tit(elem["etiqueta"], "Tabla")):
+            _ayuda(elem["ayuda"])
+            if filas:
+                cab = st.columns(anchos)
+                for j, (nombre, _a, _l) in enumerate(elem["columnas"]):
+                    cab[j].markdown(f'<div class="red-col">{escape(nombre)}</div>', unsafe_allow_html=True)
+            for i, fila in enumerate(filas):
+                cols = st.columns(anchos)
+                for j, (nombre, _a, largo) in enumerate(elem["columnas"]):
+                    key = f"redw_c_{clave}_{i}_{j}"
+                    ss[key] = fila.get(nombre, "")
+                    comun = dict(key=key, label_visibility="collapsed",
+                                 on_change=_al_cambiar_celda, args=(clave, i, nombre, key))
+                    if largo:
+                        cols[j].text_area(nombre, height=_alto(ss[key]) if ss[key] else 68, **comun)
+                    else:
+                        cols[j].text_input(nombre, **comun)
+                cols[-1].button(":material/delete:", key=f"redw_del_{clave}_{i}", help="Quitar esta fila",
+                                on_click=_quitar_fila, args=(clave, i))
+            if not filas:
+                st.caption("Sin filas: esta tabla no saldrá en el documento.")
+            st.button("Añadir fila", key=f"redw_add_{clave}", icon=":material/add:",
+                      on_click=_anadir_fila, args=(elem,))
 
 
 def _casilla(elem: dict, texto: str) -> bool:
@@ -249,33 +252,35 @@ def _ajustes_categorias() -> int:
 
 def _auto(elem: dict, datos: Callable[[], dict]) -> None:
     with st.container(key=f"redbox_auto_{elem['clave']}"):
-        _cabecera(elem, "Se genera sola")
-        _casilla(elem, "Aparece en el documento")
-        extra = {}
-        if elem["clave"] == "k_categorias":
-            extra = {"niveles": _ajustes_categorias()}
-        with st.expander("Ver cómo queda"):
-            headers, rows = red.tabla_auto(elem["clave"], {**datos(), **extra})
-            if rows:
-                st.markdown(_vista_tabla(headers, rows), unsafe_allow_html=True)
-            else:
-                st.caption("Todavía no hay datos en «Diseño de la programación» para generarla.")
+        with plegable(f"red_{elem['clave']}", _tit(elem["etiqueta"], "Se genera sola")):
+            _ayuda(elem["ayuda"])
+            _casilla(elem, "Aparece en el documento")
+            extra = {}
+            if elem["clave"] == "k_categorias":
+                extra = {"niveles": _ajustes_categorias()}
+            with st.expander("Ver cómo queda"):
+                headers, rows = red.tabla_auto(elem["clave"], {**datos(), **extra})
+                if rows:
+                    st.markdown(_vista_tabla(headers, rows), unsafe_allow_html=True)
+                else:
+                    st.caption("Todavía no hay datos en «Diseño de la programación» para generarla.")
 
 
 def _grafica(elem: dict, datos: Callable[[], dict]) -> None:
     clave = elem["clave"]
     with st.container(key=f"redbox_grafica_{clave}"):
-        _cabecera(elem, "Aquí va una gráfica")
-        c1, c2 = st.columns([1, 1])
-        with c1:
-            _casilla(elem, "Aparece esta gráfica en el documento")
-        # La gráfica solo se dibuja si se pide verla (tarda un poco).
-        if c2.toggle("Ver la gráfica", key=f"redw_v_{clave}"):
-            png = red.grafica_png(clave, datos())
-            if png:
-                st.image(png, width=560)
-            else:
-                st.caption("Todavía no hay datos en «Diseño de la programación» para dibujarla.")
+        with plegable(f"red_{clave}", _tit(elem["etiqueta"], "Aquí va una gráfica")):
+            _ayuda(elem["ayuda"])
+            c1, c2 = st.columns([1, 1])
+            with c1:
+                _casilla(elem, "Aparece esta gráfica en el documento")
+            # La gráfica solo se dibuja si se pide verla (tarda un poco).
+            if c2.toggle("Ver la gráfica", key=f"redw_v_{clave}"):
+                png = red.grafica_png(clave, datos())
+                if png:
+                    st.image(png, width=560)
+                else:
+                    st.caption("Todavía no hay datos en «Diseño de la programación» para dibujarla.")
 
 
 def _extras(cuerpo: str, titulo: str | None = None) -> None:
@@ -284,37 +289,33 @@ def _extras(cuerpo: str, titulo: str | None = None) -> None:
     lista = _lista_extras(cuerpo)
     numeros = red.numerar_extras(lista, cuerpo)
     with st.container(key=f"redbox_extra_{cuerpo}"):
-        st.markdown(
-            f'<div class="red-tit">{escape(titulo or "Párrafos añadidos")} '
-            '<span class="pa-tag info">Los añades tú</span></div>'
-            '<div class="red-ayuda">Salen al final de este apartado, en este orden. Un párrafo '
-            "sin texto no sale (ni su encabezado). El nivel decide el encabezado y su número.</div>",
-            unsafe_allow_html=True,
-        )
-        ss = st.session_state
-        for e in lista:
-            i = e["id"]
-            k_niv, k_enc, k_txt = (f"redw_x_{cuerpo}_{i}_{c}" for c in ("niv", "enc", "txt"))
-            ss[k_niv], ss[k_enc], ss[k_txt] = e["nivel"], e["encabezado"], e["texto"]
-            c1, c2, c3, c4 = st.columns([1.3, 2.7, 0.4, 0.4], vertical_alignment="bottom")
-            c1.selectbox("Nivel", list(red.NIVELES_EXTRA), key=k_niv,
-                         format_func=red.NIVELES_EXTRA.get,
-                         on_change=_extra_campo, args=(cuerpo, i, "nivel", k_niv))
-            num = numeros.get(i)
-            c2.text_input(
-                f"Encabezado (saldrá como «{num}»)" if num else "Encabezado",
-                key=k_enc, disabled=e["nivel"] == 0,
-                placeholder="Sin encabezado" if e["nivel"] == 0 else "Título del apartado",
-                on_change=_extra_campo, args=(cuerpo, i, "encabezado", k_enc))
-            c3.button(":material/arrow_upward:", key=f"redw_x_{cuerpo}_{i}_up", help="Subir",
-                      on_click=_extra_subir, args=(cuerpo, i))
-            c4.button(":material/delete:", key=f"redw_x_{cuerpo}_{i}_del", help="Quitar este párrafo",
-                      on_click=_extra_quitar, args=(cuerpo, i))
-            st.text_area("Texto", key=k_txt, height=_alto(e["texto"]), label_visibility="collapsed",
-                         placeholder="Texto del párrafo (una línea con «- » al principio sale como lista)",
-                         on_change=_extra_campo, args=(cuerpo, i, "texto", k_txt))
-        st.button("Añadir párrafo", key=f"redw_x_{cuerpo}_add", icon=":material/add:",
-                  on_click=_extra_nuevo, args=(cuerpo,))
+        with plegable(f"red_extra_{cuerpo}", _tit(titulo or "Párrafos añadidos", "Los añades tú")):
+            _ayuda("Salen al final de este apartado, en este orden. Un párrafo sin texto no sale "
+                   "(ni su encabezado). El nivel decide el encabezado y su número.")
+            ss = st.session_state
+            for e in lista:
+                i = e["id"]
+                k_niv, k_enc, k_txt = (f"redw_x_{cuerpo}_{i}_{c}" for c in ("niv", "enc", "txt"))
+                ss[k_niv], ss[k_enc], ss[k_txt] = e["nivel"], e["encabezado"], e["texto"]
+                c1, c2, c3, c4 = st.columns([1.3, 2.7, 0.4, 0.4], vertical_alignment="bottom")
+                c1.selectbox("Nivel", list(red.NIVELES_EXTRA), key=k_niv,
+                             format_func=red.NIVELES_EXTRA.get,
+                             on_change=_extra_campo, args=(cuerpo, i, "nivel", k_niv))
+                num = numeros.get(i)
+                c2.text_input(
+                    f"Encabezado (saldrá como «{num}»)" if num else "Encabezado",
+                    key=k_enc, disabled=e["nivel"] == 0,
+                    placeholder="Sin encabezado" if e["nivel"] == 0 else "Título del apartado",
+                    on_change=_extra_campo, args=(cuerpo, i, "encabezado", k_enc))
+                c3.button(":material/arrow_upward:", key=f"redw_x_{cuerpo}_{i}_up", help="Subir",
+                          on_click=_extra_subir, args=(cuerpo, i))
+                c4.button(":material/delete:", key=f"redw_x_{cuerpo}_{i}_del", help="Quitar este párrafo",
+                          on_click=_extra_quitar, args=(cuerpo, i))
+                st.text_area("Texto", key=k_txt, height=_alto(e["texto"]), label_visibility="collapsed",
+                             placeholder="Texto del párrafo (una línea con «- » al principio sale como lista)",
+                             on_change=_extra_campo, args=(cuerpo, i, "texto", k_txt))
+            st.button("Añadir párrafo", key=f"redw_x_{cuerpo}_add", icon=":material/add:",
+                      on_click=_extra_nuevo, args=(cuerpo,))
 
 
 # ---------------------------------------------------------------------------

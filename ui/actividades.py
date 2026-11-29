@@ -6,7 +6,7 @@ aparece en pantalla:
     pintar()               ← lo llama app.py con la SA elegida en el selector
       ├─ _cuadro_actividades()   Cuadro 1: una fila por actividad
       ├─ _cuadro_pesos()         Cuadro 2: una fila por indicador y actividad
-      │                          (plegable y filtrable por instrumento)
+      │                          (filtrable por instrumento)
       └─ _cuadro_cuaderno()      Cuadro 3: vista en el cuaderno (iDoceo / Additio)
 
 Los cálculos (%, factores…) no están aquí sino en
@@ -32,6 +32,7 @@ from html import escape
 
 import streamlit as st
 
+from ui.plegable import plegable
 from tools.programacion_aula_editor import (
     codigos,
     enlaces_por_il,
@@ -77,7 +78,7 @@ CSS = """
 [class*="st-key-actbox_"] { border-radius: 10px !important; background: #fff; gap: 0.4rem !important;
                             box-shadow: inset 0 3px 0 #0F5CA8, 0 2px 10px rgba(23,33,46,0.06) !important; }
 [class*="st-key-actil_"] { gap: 0.3rem !important; }
-.act-titulo { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.1rem; }
+.act-titulo { display: flex; align-items: center; gap: 0.6rem; }
 .act-n    { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #0F5CA8; color: #fff;
             font-weight: 700; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; }
 .act-t    { font-size: 1.12rem; font-weight: 700; color: #0A3D73; line-height: 1.2; }
@@ -177,11 +178,14 @@ def _cabecera(n: int, anchos: list[float], titulos: list[str], desde_num: int) -
             _celda(col, titulo, "act-cab act-num" if i >= desde_num else "act-cab")
 
 
-def _titulo(n: int, texto: str, sub: str) -> None:
-    """Título de un cuadro: número en un círculo, título y línea explicativa."""
-    _html(f'<div class="act-titulo" role="heading" aria-level="3"><span class="act-n">{n}</span>'
-          f'<span class="act-t">{escape(texto)}</span></div>'
-          f'<div class="act-sub">{escape(sub)}</div>')
+def _titulo(n: int, texto: str) -> str:
+    """Título de un cuadro: número en un círculo y título."""
+    return (f'<div class="act-titulo" role="heading" aria-level="3"><span class="act-n">{n}</span>'
+            f'<span class="act-t">{escape(texto)}</span></div>')
+
+
+def _explicacion(sub: str) -> None:
+    _html(f'<div class="act-sub">{escape(sub)}</div>')
 
 
 def _instrumentos_sa(d: dict) -> list[str]:
@@ -318,12 +322,14 @@ def pintar(sa, il_rows: list[dict], ce_p: dict[str, float]) -> None:
     ) + "</style>")
 
     with st.container(border=True, key="actbox_1"):
-        _cuadro_actividades(d)
+        with plegable("act_1", _titulo(1, "Actividades")):
+            _cuadro_actividades(d)
     if acts_sa:  # sin actividades no hay nada que repartir ni que ver en el cuaderno
         with st.container(border=True, key="actbox_2"):
             _cuadro_pesos(d)
         with st.container(border=True, key="actbox_3"):
-            _cuadro_cuaderno(d)
+            with plegable("act_3", _titulo(3, "Vista en el cuaderno")):
+                _cuadro_cuaderno(d)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -341,8 +347,7 @@ def _cuadro_actividades(d: dict) -> None:
         texto = str(il_info.get(il, {}).get("DIL") or "")
         return f"{il} · {texto}" if texto else il
 
-    _titulo(1, "Actividades",
-            "Pon nombre a cada actividad, elige su instrumento de evaluación y los indicadores de "
+    _explicacion("Pon nombre a cada actividad, elige su instrumento de evaluación y los indicadores de "
             "logro que evalúa (solo se ofrecen los de ese instrumento). «% prog.» y "
             "«% SA»: valor sobre la programación y sobre la situación de aprendizaje.")
     _cabecera(1, ANCHOS_ACTIVIDADES,
@@ -426,42 +431,33 @@ def _cuadro_actividades(d: dict) -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 # Cuadro 2 · Peso de las actividades dentro de cada indicador
 # ─────────────────────────────────────────────────────────────────────────────
-def _plegar_pesos() -> None:
-    ss = st.session_state
-    ss.pa_pesos_abierto = not ss.get("pa_pesos_abierto", True)
-
-
 def _al_filtrar_pesos() -> None:
     st.session_state.pa_pesos_ie = st.session_state.get("paact_filtro_ie")
 
 
 def _cuadro_pesos(d: dict) -> None:
-    ss = st.session_state
-    abierto = ss.get("pa_pesos_abierto", True)
-
-    c_titulo, c_boton = st.columns([8, 1.3], vertical_alignment="center")
-    with c_titulo:
-        _titulo(2, "Peso de cada actividad en su indicador",
-                "Solo se escribe la columna «Peso». Si un indicador se evalúa en varias "
-                "actividades, su peso se reparte en proporción (pesos 2 y 1 → 66,67 % y 33,33 %); "
-                "si prefieres trabajar en %, pon pesos que sumen 100. El factor es el que se pone en "
-                "iDoceo o Additio." if abierto else "")
-    c_boton.button(
-        "Plegar" if abierto else "Desplegar", key="paact_plegar",
-        icon=":material/expand_less:" if abierto else ":material/expand_more:",
-        on_click=_plegar_pesos,
-    )
+    with plegable("act_2", _titulo(2, "Peso de cada actividad en su indicador")) as abierto:
+        _contenido_pesos(d)
     if not abierto:
         # Plegado no se deben perder de vista los repartos sin terminar
         n = sum(r["IL"] in d["pendientes"] for r in d["ils_sa"])
         if n:
             _html('<div class="act-sub"><span class="pa-tag warn">Faltan pesos</span> '
                   + (f"en {n} indicadores.</div>" if n > 1 else "en 1 indicador.</div>"))
-        return
+
+
+def _contenido_pesos(d: dict) -> None:
+    ss = st.session_state
+    _explicacion(
+        "Solo se escribe la columna «Peso». Si un indicador se evalúa en varias "
+        "actividades, su peso se reparte en proporción (pesos 2 y 1 → 66,67 % y 33,33 %); "
+        "si prefieres trabajar en %, pon pesos que sumen 100. El factor es el que se pone en "
+        "iDoceo o Additio."
+    )
 
     # Filtro por instrumento. Se guarda aparte de la key del widget porque
-    # Streamlit olvida la de un widget que no se pinta (cuadro plegado). Si la
-    # SA elegida no tiene ese instrumento, se ven todos.
+    # Streamlit la olvida al cambiar de página. Si la SA elegida no tiene ese
+    # instrumento, se ven todos.
     opciones = ["Todos"] + _instrumentos_sa(d)
     filtro = ss.get("pa_pesos_ie")
     if filtro not in opciones:
@@ -529,8 +525,7 @@ def _cuadro_cuaderno(d: dict) -> None:
     """Una columna por actividad con los criterios (CE) que evalúa y el factor
     por el que se multiplica cada uno = Σ de los factores del cuadro 2 de sus
     indicadores de ese CE."""
-    _titulo(3, "Vista en el cuaderno",
-            "Así quedan las columnas de esta situación de aprendizaje en iDoceo o Additio: "
+    _explicacion("Así quedan las columnas de esta situación de aprendizaje en iDoceo o Additio: "
             "cada actividad con los criterios que evalúa y el factor de cada uno.")
 
     cabeceras, criterios, fondos = [], [], []

@@ -156,6 +156,25 @@ def build_pie_png(shares: list[dict], *, dpi: int = 150) -> bytes:
     return buffer.getvalue()
 
 
+def build_bar_png(labels: list[str], values: list[float], *, titulo: str, dpi: int = 150) -> bytes:
+    """Barras horizontales (valores 0-1) para distribuciones con muchas opciones."""
+    n = len(labels)
+    fig, ax = plt.subplots(figsize=(8.0, max(3.2, n * 0.28)))
+    y = list(range(n))[::-1]  # la primera, arriba
+    barras = ax.barh(y, [v * 100 for v in values], 0.7, color=COLOR_AZUL)
+    ax.bar_label(barras, labels=[f"{v * 100:.1f}%" for v in values], fontsize=7, padding=3)
+    ax.set_yticks(y)
+    ax.set_yticklabels([l if len(l) <= 50 else l[:49] + "…" for l in labels], fontsize=8)
+    ax.set_title(titulo, fontsize=12, fontweight="bold", color=COLOR_AZUL, pad=12)
+    ax.spines[["top", "right", "bottom"]].set_visible(False)
+    ax.set_xticks([])
+    ax.margins(x=0.1)
+    buffer = BytesIO()
+    fig.savefig(buffer, format="png", dpi=dpi, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return buffer.getvalue()
+
+
 def _fmt_pct2(value: float) -> str:
     return f"{value * 100:.2f}".replace(".", ",") + " %"
 
