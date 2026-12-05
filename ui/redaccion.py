@@ -41,18 +41,17 @@ CSS = """
 <style>
 /* Tabla que rellena el docente */
 [class*="st-key-redbox_tabla_"] {
-    background: #fff; border: 1px solid var(--c-linea); border-radius: 8px;
+    background: #fff; border: 1px solid var(--c-linea); border-radius: 4px;
     padding: 0.7rem 0.8rem 0.6rem 0.8rem; margin: 0.3rem 0 0.9rem 0;
-    box-shadow: inset 0 3px 0 var(--c-azul);
 }
 /* Lo que se genera solo: tabla (plata) y gráfica (borde discontinuo) */
 [class*="st-key-redbox_auto_"], [class*="st-key-redbox_grafica_"] {
-    background: var(--c-plata); border: 1px solid var(--c-linea); border-radius: 8px;
+    background: var(--c-plata); border: 1px solid var(--c-linea); border-radius: 4px;
     padding: 0.55rem 0.8rem 0.5rem 0.8rem; margin: 0.3rem 0 0.9rem 0;
 }
 [class*="st-key-redbox_grafica_"] { border: 2px dashed #AEBBCA; }
 [class*="st-key-redbox_extra_"] {
-    background: #fff; border: 1px dashed #AEBBCA; border-radius: 8px;
+    background: #fff; border: 1px dashed #AEBBCA; border-radius: 4px;
     padding: 0.6rem 0.8rem 0.5rem 0.8rem; margin: 0.6rem 0 0.9rem 0;
 }
 [class*="st-key-redbox_"] [data-testid="stMarkdownContainer"] { margin-bottom: 0; }

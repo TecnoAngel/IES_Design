@@ -64,63 +64,51 @@ st.markdown(
         --c-linea: #D6DEE8;
     }
     .topbar {
-        padding: 1.1rem 1.2rem;
-        border-radius: 16px;
-        background: linear-gradient(115deg, #0A3D73 0%, #1466B8 45%, #49A5E6 118%);
-        color: white;
+        padding: 0 0 0.6rem 0;
+        color: var(--c-tinta);
         margin-bottom: 1rem;
-        box-shadow: 0 6px 18px rgba(15,92,168,0.28);
+        border-bottom: 1px solid var(--c-linea);
     }
-    .topbar-title { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
-    .topbar-sub { font-size: 0.95rem; opacity: 0.95; margin-top: 0.35rem; }
+    .topbar-title { font-size: 1.8rem; font-weight: 700; line-height: 1.1; color: var(--c-azul); }
+    .topbar-sub { font-size: 0.95rem; margin-top: 0.35rem; }
     .section-title {
-        background: linear-gradient(120deg, var(--c-azul) 0%, var(--c-azul-2) 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: var(--c-azul);
         font-size: 1.5rem;
         font-weight: 700;
         margin-top: 0;
         margin-bottom: 0.5rem;
     }
     .panel-card {
-        border-radius: 14px;
+        border-radius: 4px;
         padding: 1rem 1.1rem;
-        box-shadow: 0 2px 10px rgba(15,92,168,0.10);
         background: #ffffff;
         border: 1px solid var(--c-linea);
-        border-left: 4px solid var(--c-azul);
         color: #333333;
     }
     .panel-card h3 {
-        background: linear-gradient(120deg, var(--c-azul) 0%, var(--c-azul-2) 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: var(--c-azul);
         margin-top: 0;
     }
     /* Cabecera de bloque dentro de una pestaña con varios apartados apilados. */
     .block-head {
         font-size: 1.12rem;
         font-weight: 700;
-        color: #ffffff;
-        background: linear-gradient(100deg, #0F5CA8 0%, #1B6FC2 70%, #49A5E6 140%);
-        padding: 0.5rem 0.9rem;
-        border-radius: 10px;
+        color: var(--c-azul);
+        padding: 0 0 0.35rem 0;
+        border-bottom: 1px solid var(--c-azul);
         margin: 1.6rem 0 0.7rem 0;
-        box-shadow: 0 3px 10px rgba(15,92,168,0.22);
     }
     .block-head .block-sub {
         font-weight: 400;
         font-size: 0.8rem;
-        opacity: 0.92;
+        color: #556170;
         display: block;
         margin-top: 0.1rem;
     }
     /* Realza los contenedores con borde de Streamlit como "tarjetas". */
     div[data-testid="stVerticalBlockBorderWrapper"] {
-        border-radius: 12px !important;
-        box-shadow: 0 2px 10px rgba(15,92,168,0.08);
+        border-radius: 4px !important;
+        box-shadow: none !important;
     }
     /* Barra del proyecto abierto: una sola línea discreta, sin tarjeta. */
     .st-key-proybar {
@@ -142,17 +130,15 @@ st.markdown(
         border-right: 1px solid var(--c-linea);
     }
     .side-brand {
-        padding: 0.9rem 1rem;
-        border-radius: 14px;
-        background: linear-gradient(115deg, #0A3D73 0%, #1466B8 45%, #49A5E6 118%);
-        color: #fff;
+        padding: 0 0 0.7rem 0;
+        color: var(--c-tinta);
         margin-bottom: 1.1rem;
-        box-shadow: 0 4px 12px rgba(15,92,168,0.22);
+        border-bottom: 1px solid var(--c-linea);
     }
     .side-brand .k {
-        font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.16em; opacity: 0.9;
+        font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: #556170;
     }
-    .side-brand .t { font-size: 1.35rem; font-weight: 700; line-height: 1.15; }
+    .side-brand .t { font-size: 1.35rem; font-weight: 700; line-height: 1.15; color: var(--c-azul); }
     /* Menú lateral: grupos numerados (.nav-grupo) y, dentro, una entrada por
        página (botones dentro del contenedor «menu»; la activa es la primaria). */
     .st-key-menu { gap: 0.15rem !important; }
@@ -163,15 +149,15 @@ st.markdown(
         letter-spacing: 0.07em; color: #556170;
     }
     .nav-grupo .n {
-        flex: none; width: 1.3rem; height: 1.3rem; border-radius: 50%;
+        flex: none; width: 1.3rem; height: 1.3rem; border-radius: 3px;
         display: inline-flex; align-items: center; justify-content: center;
         background: var(--c-azul); color: #fff; font-size: 0.74rem; letter-spacing: 0;
     }
     .st-key-menu [data-testid="stButton"] button[kind="primary"],
     .st-key-menu [data-testid="stButton"] button[kind="secondary"] {
         width: 100% !important; justify-content: flex-start; text-align: left;
-        min-height: 2.1rem; padding: 0.3rem 0.7rem 0.3rem 1.05rem; border-radius: 8px;
-        border: 1px solid transparent; border-left: 4px solid transparent;
+        min-height: 2.1rem; padding: 0.3rem 0.7rem; border-radius: 4px;
+        border: none;
         background: transparent !important; box-shadow: none;
     }
     /* (el texto, a la izquierda: Streamlit lo centra en varios niveles) */
@@ -180,8 +166,7 @@ st.markdown(
     .st-key-menu [data-testid="stButton"] button p { font-size: 0.95rem; font-weight: 600; color: #1B2633; }
     .st-key-menu [data-testid="stButton"] button[kind="secondary"]:hover { background: #E4ECF5 !important; }
     .st-key-menu [data-testid="stButton"] button[kind="primary"] {
-        background: #ffffff !important; border-color: var(--c-linea);
-        border-left-color: var(--c-azul); box-shadow: 0 2px 8px rgba(15,92,168,0.10);
+        background: #E4ECF5 !important;
     }
     .st-key-menu [data-testid="stButton"] button[kind="primary"] p { color: var(--c-azul); }
     /* Pestañas de cada página (Situaciones, Criterios, …): selector
@@ -194,11 +179,12 @@ st.markdown(
         gap: 2px;
         width: fit-content;
         max-width: 100%;
-        padding: 4px;
+        padding: 0;
         margin-bottom: 1.1rem;
-        background: #EDF1F6;
+        background: transparent;
         border: none;
-        border-radius: 12px;
+        border-bottom: 1px solid var(--c-linea);
+        border-radius: 0;
         overflow: visible;
     }
     [data-testid="stTabs"] [role="tab"] {
@@ -206,22 +192,22 @@ st.markdown(
         padding: 0.38rem 0.9rem !important;
         background: transparent;
         border: none !important;
-        border-radius: 9px;
+        border-bottom: 2px solid transparent !important;
+        border-radius: 0;
+        margin-bottom: -1px;
         cursor: pointer;
-        transition: background-color 0.18s ease, box-shadow 0.18s ease;
     }
     [data-testid="stTabs"] [role="tab"] p {
         font-size: 0.9rem;
         font-weight: 500;
         color: #5A6675;
         white-space: nowrap;
-        transition: color 0.18s ease;
     }
-    [data-testid="stTabs"] [role="tab"]:hover { background: rgba(255,255,255,0.65); }
+    [data-testid="stTabs"] [role="tab"]:hover { background: var(--c-plata); }
     [data-testid="stTabs"] [role="tab"]:hover p { color: var(--c-tinta); }
     [data-testid="stTabs"] [role="tab"][aria-selected="true"] {
-        background: #ffffff;
-        box-shadow: 0 1px 2px rgba(15,30,50,0.10), 0 2px 6px rgba(15,30,50,0.07);
+        background: transparent;
+        border-bottom-color: var(--c-azul) !important;
     }
     [data-testid="stTabs"] [role="tab"][aria-selected="true"] p {
         color: var(--c-azul);
@@ -253,8 +239,7 @@ st.markdown(
     /* Panel de tics (CON/CT del indicador): se colorea en verde al marcar. */
     [class*="st-key-il_pick_box_"] {
         padding: 2px 6px;
-        border-radius: 8px;
-        transition: background-color 0.1s ease;
+        border-radius: 3px;
     }
     [class*="st-key-il_pick_box_"]:has(input:checked) {
         background: #dff2e2;
@@ -262,14 +247,13 @@ st.markdown(
     /* Paneles flotantes de resumen del indicador (contenidos, transversales,
        instrumento/agente/CC): etiquetas y tarjetas con el estilo del tema. */
     [data-testid="stDialog"] > div {
-        border-top: 4px solid var(--c-azul);
-        border-radius: 12px;
+        border-radius: 4px;
     }
     .il-chip {
         display: inline-block;
         background: var(--c-plata);
         border: 1px solid var(--c-linea);
-        border-radius: 999px;
+        border-radius: 3px;
         padding: 3px 11px;
         margin: 2px 5px 2px 0;
         font-size: 0.82rem;
@@ -281,8 +265,7 @@ st.markdown(
         min-width: 150px;
         background: #ffffff;
         border: 1px solid var(--c-linea);
-        border-left: 4px solid var(--c-acento);
-        border-radius: 10px;
+        border-radius: 4px;
         padding: 6px 14px;
         margin: 4px 10px 4px 0;
     }
@@ -296,7 +279,7 @@ st.markdown(
     .il-info-card .val { font-size: 0.98rem; font-weight: 650; color: var(--c-tinta); }
     .il-dil-box {
         background: var(--c-plata);
-        border-radius: 10px;
+        border-radius: 4px;
         padding: 8px 12px;
         font-size: 0.92rem;
         margin-bottom: 0.6rem;
@@ -309,17 +292,17 @@ st.markdown(
         display: flex; align-items: baseline; gap: 0.5rem;
         font-size: 1.1rem; font-weight: 700; color: var(--c-tinta);
         margin: 1.8rem 0 0.2rem 0; padding-bottom: 0.35rem;
-        border-bottom: 2px solid var(--c-linea);
+        border-bottom: 1px solid var(--c-linea);
     }
     .pa-sec .n {
         font-size: 0.8rem; font-weight: 600; color: #556170;
         background: var(--c-plata); border: 1px solid var(--c-linea);
-        border-radius: 999px; padding: 0 0.55rem;
+        border-radius: 3px; padding: 0 0.55rem;
     }
     .pa-sec-sub { font-size: 0.9rem; color: #556170; margin: 0.35rem 0 0.75rem 0; }
     .pa-tag {
         display: inline-block; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
-        border-radius: 999px; padding: 0.05rem 0.55rem; border: 1px solid;
+        border-radius: 3px; padding: 0.05rem 0.55rem; border: 1px solid;
     }
     .pa-tag.warn { background: #fff1cc; color: #7a4d00; border-color: #e3b04b; }
     .pa-tag.ok { background: #e3f3e6; color: #1e6b34; border-color: #9fd0a9; }
@@ -327,17 +310,16 @@ st.markdown(
     /* Selector de situación de aprendizaje (Descripción SA y Actividades):
        banda azul, es la selección principal de la pestaña. */
     [class*="st-key-pasel_"] {
-        background: linear-gradient(100deg, #0F5CA8 0%, #1B6FC2 100%);
-        border-radius: 10px; padding: 0.55rem 0.9rem 0.75rem; margin-bottom: 0.2rem;
-        box-shadow: 0 3px 10px rgba(15,92,168,0.18);
+        background: var(--c-plata); border: 1px solid var(--c-linea);
+        border-radius: 4px; padding: 0.55rem 0.9rem 0.75rem; margin-bottom: 0.2rem;
     }
     [class*="st-key-pasel_"] label p {
-        color: #fff !important; font-size: 0.74rem !important; font-weight: 700 !important;
+        color: #556170 !important; font-size: 0.74rem !important; font-weight: 700 !important;
         text-transform: uppercase; letter-spacing: 0.1em;
     }
     [class*="st-key-pasel_"] [data-testid="stSelectbox"] [role="group"] {
-        background: #fff !important; border: 1px solid var(--c-acento) !important;
-        border-radius: 8px !important;
+        background: #fff !important; border: 1px solid var(--c-linea) !important;
+        border-radius: 4px !important;
     }
     [class*="st-key-pasel_"] [data-testid="stSelectbox"] input {
         font-size: 1.05rem !important; font-weight: 700 !important; color: var(--c-tinta) !important;
@@ -348,7 +330,7 @@ st.markdown(
        legible en negrita media. No toca los botones de solo icono (tertiary). */
     [data-testid="stButton"] button[kind="primary"], [data-testid="stButton"] button[kind="secondary"],
     [data-testid="stDownloadButton"] button {
-        width: auto !important; min-height: 2.25rem; padding: 0.3rem 0.95rem; border-radius: 8px;
+        width: auto !important; min-height: 2.25rem; padding: 0.3rem 0.95rem; border-radius: 4px;
     }
     [data-testid="stButton"] button[kind="primary"] p, [data-testid="stButton"] button[kind="secondary"] p,
     [data-testid="stDownloadButton"] button p { font-size: 0.92rem; font-weight: 600; }
@@ -359,7 +341,7 @@ st.markdown(
     .cuad-wrap {
         display: inline-block; max-width: 100%; vertical-align: top;
         overflow-x: auto; background: #fff; border: 1px solid var(--c-linea);
-        border-radius: 8px; margin: 0.2rem 0 0.4rem 0;
+        border-radius: 4px; margin: 0.2rem 0 0.4rem 0;
     }
     table.cuad { border-collapse: separate; border-spacing: 0; width: auto; margin: 0; font-size: 0.85rem; }
     .cuad th, .cuad td { border: none !important; }
@@ -376,7 +358,7 @@ st.markdown(
         vertical-align: top; text-align: left; padding: 0; width: 10.5rem; min-width: 10.5rem; max-width: 10.5rem;
         background: var(--bg); box-shadow: inset -1px 0 0 rgba(255,255,255,0.9);
     }
-    .cuad .cab { border-top: 4px solid var(--franja); padding: 0.4rem 0.65rem 0.35rem; }
+    .cuad .cab { padding: 0.4rem 0.65rem 0.35rem; }
     .cuad .cod { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--tinta); }
     .cuad .tit { font-size: 0.9rem; font-weight: 700; line-height: 1.25; color: var(--c-tinta); margin: 0.05rem 0 0.1rem; }
     .cuad .ie { font-size: 0.75rem; font-weight: 500; color: var(--tinta); }
@@ -385,9 +367,9 @@ st.markdown(
         border-top: 1px dashed rgba(23,33,46,0.14);
     }
     .cuad .ce {
-        background: rgba(255,255,255,0.8); border-radius: 7px; padding: 0.12rem 0.5rem;
+        background: rgba(255,255,255,0.8); border-radius: 3px; padding: 0.12rem 0.5rem;
         font-size: 0.8rem; font-weight: 700; color: var(--c-tinta); white-space: nowrap;
-        font-variant-numeric: tabular-nums; box-shadow: 0 1px 2px rgba(23,33,46,0.06);
+        font-variant-numeric: tabular-nums;
     }
     .cuad .ce .x { font-weight: 500; color: var(--tinta); margin: 0 0.25rem; }
     .cuad .ce.warn { background: #fff1cc; color: #7a4d00; box-shadow: inset 0 0 0 1px #e3b04b; }
@@ -399,7 +381,7 @@ st.markdown(
     }
     .cuad td.cel::after {
         content: ""; display: block; width: 2.2rem; height: 0.42rem; margin: auto;
-        border-radius: 4px; background: rgba(23,33,46,0.07);
+        border-radius: 2px; background: rgba(23,33,46,0.07);
     }
     </style>
     <div class="topbar">
@@ -994,7 +976,7 @@ def _guardar_archivo_html(
         <style>
         body {{ margin: 0; display: flex; align-items: center; gap: 10px; height: 38px; }}
         .ies-save-btn {{
-            flex: none; min-height: 36px; padding: 0.3rem 1rem; border-radius: 8px; border: none;
+            flex: none; min-height: 36px; padding: 0.3rem 1rem; border-radius: 4px; border: none;
             background: #0F5CA8; color: #fff; font-weight: 600; font-size: 0.92rem;
             font-family: "Source Sans Pro", sans-serif; cursor: pointer;
         }}

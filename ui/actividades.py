@@ -72,21 +72,20 @@ CSS = """
    nuestras celdas eso descuadra las filas: se anula dentro de los cuadros. */
 [class*="st-key-actbox_"] [data-testid="stMarkdownContainer"] { margin-bottom: 0 !important; }
 
-/* Los tres cuadros: franja azul arriba (recta: va como sombra interior, un
-   borde grueso se afila en las esquinas redondeadas) y título con su número.
+/* Los tres cuadros: planos, con el borde de Streamlit, y título con su número.
    «gap» es la separación entre las filas del cuadro. */
-[class*="st-key-actbox_"] { border-radius: 10px !important; background: #fff; gap: 0.4rem !important;
-                            box-shadow: inset 0 3px 0 #0F5CA8, 0 2px 10px rgba(23,33,46,0.06) !important; }
+[class*="st-key-actbox_"] { border-radius: 4px !important; background: #fff; gap: 0.4rem !important;
+                            box-shadow: none !important; }
 [class*="st-key-actil_"] { gap: 0.3rem !important; }
 .act-titulo { display: flex; align-items: center; gap: 0.6rem; }
-.act-n    { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #0F5CA8; color: #fff;
+.act-n    { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 3px; background: #0F5CA8; color: #fff;
             font-weight: 700; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; }
 .act-t    { font-size: 1.12rem; font-weight: 700; color: #0A3D73; line-height: 1.2; }
 .act-sub  { font-size: 0.85rem; color: #556170; margin: 0 0 0.2rem 2.2rem; line-height: 1.4; }
 
 /* Fila de títulos de columna, filas y totales: mismo margen para que todo quede en columna */
 [class*="st-key-actcab_"], [class*="st-key-actfila_"], [class*="st-key-actpeso_"], .st-key-actpie_1 {
-    padding: 0.25rem 0.7rem; border-left: 4px solid transparent; border-radius: 6px; }
+    padding: 0.25rem 0.7rem; border-radius: 3px; }
 [class*="st-key-actcab_"] { background: #556170; }
 .act-cab  { font-size: 0.74rem; font-weight: 700; color: #fff; text-transform: uppercase;
             letter-spacing: 0.05em; white-space: nowrap; }
@@ -94,8 +93,8 @@ CSS = """
 /* (en el cuadro 2 las filas van dentro del bloque de su indicador, que tiene su propio margen) */
 .st-key-actcab_2 { padding-left: calc(1.15rem + 1px); padding-right: calc(1.15rem + 1px); }
 
-/* Fila de una actividad: fondo y franja de su color (variables --suave/--franja, una por actividad) */
-[class*="st-key-actfila_"], [class*="st-key-actpeso_"] { background: var(--suave); border-left-color: var(--franja); }
+/* Fila de una actividad: fondo de su color (variable --suave, una por actividad) */
+[class*="st-key-actfila_"], [class*="st-key-actpeso_"] { background: var(--suave); }
 [class*="st-key-actfila_"] [data-baseweb="input"], [class*="st-key-actfila_"] [data-baseweb="input"] > div,
 [class*="st-key-actfila_"] input, [class*="st-key-actfila_"] [data-testid="stMultiSelect"] [role="group"],
 [class*="st-key-actpeso_"] [data-testid="stNumberInputContainer"],
@@ -103,7 +102,7 @@ CSS = """
 [class*="st-key-actfila_"] input { font-weight: 600; }
 
 /* Bloque de un indicador en el cuadro 2 */
-[class*="st-key-actil_"] { border: 1px solid #D6DEE8; border-radius: 8px; background: #F3F6FA; padding: 0.45rem; }
+[class*="st-key-actil_"] { border: 1px solid #D6DEE8; border-radius: 4px; background: #F3F6FA; padding: 0.45rem; }
 /* Cabecera del bloque: el texto del indicador va en una línea cortada con «…»;
    al pulsarla se despliega entero (<details>, sin recargar la página). */
 .act-il-cab { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.1rem 0.3rem;
@@ -112,7 +111,7 @@ CSS = """
 .act-il-cab::before { content: "▸"; flex: none; color: #556170; }
 details[open] > .act-il-cab::before { content: "▾"; }
 details:not([open]) > .act-il-cab .act-il-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.act-il   { flex: none; font-weight: 700; color: #fff; background: #17212E; border-radius: 6px; padding: 0.05rem 0.5rem; }
+.act-il   { flex: none; font-weight: 700; color: #fff; background: #17212E; border-radius: 3px; padding: 0.05rem 0.5rem; }
 .act-il-txt { flex: 1; min-width: 0; font-size: 0.92rem; font-weight: 600; color: #17212E; line-height: 1.3; }
 .act-il-ie { flex: none; }
 
@@ -121,10 +120,10 @@ details:not([open]) > .act-il-cab .act-il-txt { overflow: hidden; text-overflow:
 .act-total { font-weight: 700; }
 .act-fuerte { font-weight: 700; font-size: 1.02rem; }
 .act-cod  { display: inline-block; min-width: 2.3rem; text-align: center; font-weight: 700;
-            font-size: 0.9rem; border-radius: 6px; padding: 0.1rem 0.4rem; border: 1px solid; }
+            font-size: 0.9rem; border-radius: 3px; padding: 0.1rem 0.4rem; border: 1px solid; }
 .act-nombre { font-weight: 600; }
 .act-ie   { display: inline-block; font-size: 0.82rem; font-weight: 600; color: #17212E; background: #fff;
-            border: 1px solid #B9C4D1; border-radius: 999px; padding: 0.1rem 0.65rem; }
+            border: 1px solid #B9C4D1; border-radius: 3px; padding: 0.1rem 0.65rem; }
 /* Selector de indicadores: una etiqueta por línea con el código y el texto
    del indicador; si no cabe se corta con «…» y se ve entero al pasar el ratón.
    La etiqueta va sin borde (fondo plata) y sin los márgenes de Streamlit, con
@@ -139,7 +138,7 @@ details:not([open]) > .act-il-cab .act-il-txt { overflow: hidden; text-overflow:
 [class*="st-key-paact_ils_"] [data-testid="stMultiSelectTagsContainer"] input { margin: 0 !important; }
 [class*="st-key-paact_ils_"] [data-testid="stMultiSelect"] [role="group"] span[data-tag] {
     display: flex; max-width: 100% !important; min-width: 0; margin: 0 !important;
-    background: #E8EEF5 !important; border: none; border-radius: 5px !important; }
+    background: #E8EEF5 !important; border: none; border-radius: 3px !important; }
 [class*="st-key-paact_ils_"] [data-tag] > span {
     flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     color: #17212E !important; cursor: help; }
