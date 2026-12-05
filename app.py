@@ -64,13 +64,18 @@ st.markdown(
         --c-linea: #D6DEE8;
     }
     .topbar {
-        padding: 0 0 0.6rem 0;
+        padding: 1.3rem 1.6rem 1.2rem;
+        background: #E6EBF1;
+        border: 1px solid #C3CDD9;
+        border-radius: 4px;
         color: var(--c-tinta);
-        margin-bottom: 1rem;
-        border-bottom: 1px solid var(--c-linea);
+        margin-bottom: 1.2rem;
     }
-    .topbar-title { font-size: 1.8rem; font-weight: 700; line-height: 1.1; color: var(--c-azul); }
-    .topbar-sub { font-size: 0.95rem; margin-top: 0.35rem; }
+    .topbar-kicker { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.22em;
+                     color: #556170; font-weight: 600; margin-bottom: 0.35rem; }
+    .topbar-title { font-size: 2.4rem; font-weight: 800; line-height: 1.05; color: var(--c-azul);
+                    letter-spacing: -0.01em; }
+    .topbar-sub { font-size: 0.95rem; margin-top: 0.45rem; color: #3B4756; }
     .section-title {
         color: var(--c-azul);
         font-size: 1.5rem;
@@ -388,7 +393,7 @@ st.markdown(
     }
     </style>
     <div class="topbar">
-        <div style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.18em; opacity: 0.9; margin-bottom: 0.25rem;">Programación didáctica</div>
+        <div class="topbar-kicker">Programación didáctica</div>
         <div class="topbar-title">IES Diseño</div>
     </div>
     """,
@@ -1345,10 +1350,9 @@ def _ipf_cargar(p_por_ce, pil_por_il, ce_ced, ce_list):
 
 
 def _ajuste_pesos(il_rows, ce_list, ce_ced, ce_p, sits):
-    """Pestaña «Ajuste de pesos»: el panel de restricciones (ui/ajuste.py) y,
-    debajo, la tabla resumen por niveles (ui/distribuciones.py)."""
+    """Pestaña «Ajuste de pesos»: el panel de restricciones (ui/ajuste.py).
+    La tabla resumen por niveles está solo en «Gráficos y distribuciones»."""
     from ui import ajuste as ui_ajuste
-    from ui import distribuciones as ui_distribuciones
 
     ss = st.session_state
     with plegable("aj_panel", titulo_plegable("Restricciones y resultado")):
@@ -1357,13 +1361,6 @@ def _ajuste_pesos(il_rows, ce_list, ce_ced, ce_p, sits):
             tabla_html=_tabla_html,
             cargar=lambda p, q: _ipf_cargar(p, q, ce_ced, ce_list),
         )
-
-    # La misma tabla dinámica de «Gráficos y distribuciones», aquí a mano.
-    if il_rows:
-        with plegable("aj_resumen", titulo_plegable("Tabla resumen por niveles"), caja=False):
-            ui_distribuciones.tabla_dinamica(
-                il_rows, ss.get("il_categorias", []), ce_p, prefijo="ajres"
-            )
 
 
 def _abrir_dialogo_elementos(campo, titulo, row_idx, pending, items, *, cod_key="cod", desc_key="desc"):
