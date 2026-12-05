@@ -181,7 +181,7 @@ def _tabla(elem: dict) -> None:
     filas = ss.red["tablas"].setdefault(clave, [])
     anchos = [c[1] for c in elem["columnas"]] + [0.45]
     with st.container(key=f"redbox_tabla_{clave}"):
-        with plegable(f"red_{clave}", _tit(elem["etiqueta"], "Tabla")):
+        with plegable(f"red_{clave}", _tit(elem["etiqueta"], "Tabla"), caja=False):
             _ayuda(elem["ayuda"])
             if filas:
                 cab = st.columns(anchos)
@@ -251,7 +251,7 @@ def _ajustes_categorias() -> int:
 
 def _auto(elem: dict, datos: Callable[[], dict]) -> None:
     with st.container(key=f"redbox_auto_{elem['clave']}"):
-        with plegable(f"red_{elem['clave']}", _tit(elem["etiqueta"], "Se genera sola")):
+        with plegable(f"red_{elem['clave']}", _tit(elem["etiqueta"], "Se genera sola"), caja=False):
             _ayuda(elem["ayuda"])
             _casilla(elem, "Aparece en el documento")
             extra = {}
@@ -268,7 +268,7 @@ def _auto(elem: dict, datos: Callable[[], dict]) -> None:
 def _grafica(elem: dict, datos: Callable[[], dict]) -> None:
     clave = elem["clave"]
     with st.container(key=f"redbox_grafica_{clave}"):
-        with plegable(f"red_{clave}", _tit(elem["etiqueta"], "Aquí va una gráfica")):
+        with plegable(f"red_{clave}", _tit(elem["etiqueta"], "Aquí va una gráfica"), caja=False):
             _ayuda(elem["ayuda"])
             c1, c2 = st.columns([1, 1])
             with c1:
@@ -288,7 +288,7 @@ def _extras(cuerpo: str, titulo: str | None = None) -> None:
     lista = _lista_extras(cuerpo)
     numeros = red.numerar_extras(lista, cuerpo)
     with st.container(key=f"redbox_extra_{cuerpo}"):
-        with plegable(f"red_extra_{cuerpo}", _tit(titulo or "Párrafos añadidos", "Los añades tú")):
+        with plegable(f"red_extra_{cuerpo}", _tit(titulo or "Párrafos añadidos", "Los añades tú"), caja=False):
             _ayuda("Salen al final de este apartado, en este orden. Un párrafo sin texto no sale "
                    "(ni su encabezado). El nivel decide el encabezado y su número.")
             ss = st.session_state

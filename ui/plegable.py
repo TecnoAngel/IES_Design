@@ -24,6 +24,10 @@ CSS = """
 [class*="st-key-pleg_"] button {
     min-height: 1.5rem !important; height: 1.5rem; width: 1.5rem; padding: 0 !important;
     color: #556170 !important; }
+/* Caja de cada apartado: borde fino gris, sin esquinas, y la cabecera separada del cuerpo por una línea. */
+[class*="st-key-plegcaja_"] { border: 1px solid #B9C4D1; border-radius: 0; background: #fff;
+    padding: 0.7rem 1rem 0.9rem 1rem; margin-bottom: 1rem; gap: 0.6rem !important; }
+[class*="st-key-plegcaja_"] [class*="st-key-plegcab_"] { padding-bottom: 0.55rem; border-bottom: 1px solid var(--c-linea); }
 [class*="st-key-pleg_"] button:hover { background: #E4ECF5 !important; color: #0F5CA8 !important; }
 </style>
 """
@@ -41,8 +45,20 @@ def titulo(texto: str) -> str:
 
 
 @contextmanager
-def plegable(clave: str, titulo_html: str):
-    """Cabecera con la flecha y, debajo, el cuerpo. Devuelve si está abierto."""
+def plegable(clave: str, titulo_html: str, caja: bool = True):
+    """Cabecera con la flecha y, debajo, el cuerpo. Devuelve si está abierto.
+    ``caja=False`` si quien lo llama ya lo mete en su propio recuadro."""
+    if caja:
+        with st.container(key=f"plegcaja_{clave}"):
+            with _plegable(clave, titulo_html) as abierto:
+                yield abierto
+    else:
+        with _plegable(clave, titulo_html) as abierto:
+            yield abierto
+
+
+@contextmanager
+def _plegable(clave: str, titulo_html: str):
     abierto = clave not in st.session_state.get("plegados", set())
     with st.container(horizontal=True, vertical_alignment="center", key=f"plegcab_{clave}"):
         st.button(

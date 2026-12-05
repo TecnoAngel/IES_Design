@@ -321,13 +321,13 @@ def pintar(sa, il_rows: list[dict], ce_p: dict[str, float]) -> None:
     ) + "</style>")
 
     with st.container(border=True, key="actbox_1"):
-        with plegable("act_1", _titulo(1, "Actividades")):
+        with plegable("act_1", _titulo(1, "Actividades"), caja=False):
             _cuadro_actividades(d)
     if acts_sa:  # sin actividades no hay nada que repartir ni que ver en el cuaderno
         with st.container(border=True, key="actbox_2"):
             _cuadro_pesos(d)
         with st.container(border=True, key="actbox_3"):
-            with plegable("act_3", _titulo(3, "Vista en el cuaderno")):
+            with plegable("act_3", _titulo(3, "Vista en el cuaderno"), caja=False):
                 _cuadro_cuaderno(d)
 
 
@@ -435,7 +435,7 @@ def _al_filtrar_pesos() -> None:
 
 
 def _cuadro_pesos(d: dict) -> None:
-    with plegable("act_2", _titulo(2, "Peso de cada actividad en su indicador")) as abierto:
+    with plegable("act_2", _titulo(2, "Peso de cada actividad en su indicador"), caja=False) as abierto:
         _contenido_pesos(d)
     if not abierto:
         # Plegado no se deben perder de vista los repartos sin terminar

@@ -1360,7 +1360,7 @@ def _ajuste_pesos(il_rows, ce_list, ce_ced, ce_p, sits):
 
     # La misma tabla dinámica de «Gráficos y distribuciones», aquí a mano.
     if il_rows:
-        with plegable("aj_resumen", titulo_plegable("Tabla resumen por niveles")):
+        with plegable("aj_resumen", titulo_plegable("Tabla resumen por niveles"), caja=False):
             ui_distribuciones.tabla_dinamica(
                 il_rows, ss.get("il_categorias", []), ce_p, prefijo="ajres"
             )
