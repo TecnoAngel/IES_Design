@@ -78,17 +78,19 @@ st.markdown(
         margin-top: 0;
         margin-bottom: 0.5rem;
     }
+    /* Tarjeta: bloque plata liso, sin borde ni esquinas; el título, en versalitas. */
     .panel-card {
-        border-radius: 4px;
-        padding: 1rem 1.1rem;
-        background: #ffffff;
-        border: 1px solid var(--c-linea);
+        border-radius: 0;
+        padding: 0.9rem 1.2rem 1rem;
+        background: var(--c-plata);
         color: #333333;
     }
     .panel-card h3 {
-        color: var(--c-azul);
-        margin-top: 0;
+        color: var(--c-tinta);
+        font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;
+        margin: 0 0 0.5rem 0; padding: 0;
     }
+    .panel-card p:last-child { margin-bottom: 0; }
     /* Cabecera de bloque dentro de una pestaña con varios apartados apilados. */
     .block-head {
         font-size: 1.12rem;
@@ -107,8 +109,10 @@ st.markdown(
     }
     /* Realza los contenedores con borde de Streamlit como "tarjetas". */
     div[data-testid="stVerticalBlockBorderWrapper"] {
-        border-radius: 4px !important;
+        border-radius: 0 !important;
         box-shadow: none !important;
+        border-color: var(--c-linea) !important;
+        background: var(--c-plata);
     }
     /* Barra del proyecto abierto: una sola línea discreta, sin tarjeta. */
     .st-key-proybar {
@@ -263,9 +267,8 @@ st.markdown(
     .il-info-card {
         display: inline-block;
         min-width: 150px;
-        background: #ffffff;
-        border: 1px solid var(--c-linea);
-        border-radius: 4px;
+        background: var(--c-plata);
+        border-radius: 0;
         padding: 6px 14px;
         margin: 4px 10px 4px 0;
     }

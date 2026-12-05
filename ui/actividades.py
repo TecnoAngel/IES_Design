@@ -74,7 +74,7 @@ CSS = """
 
 /* Los tres cuadros: planos, con el borde de Streamlit, y título con su número.
    «gap» es la separación entre las filas del cuadro. */
-[class*="st-key-actbox_"] { border-radius: 4px !important; background: #fff; gap: 0.4rem !important;
+[class*="st-key-actbox_"] { border-radius: 0 !important; background: #fff; gap: 0.4rem !important;
                             box-shadow: none !important; }
 [class*="st-key-actil_"] { gap: 0.3rem !important; }
 .act-titulo { display: flex; align-items: center; gap: 0.6rem; }
