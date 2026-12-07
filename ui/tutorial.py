@@ -1,7 +1,8 @@
 """Página «Ayuda › Tutorial»: animaciones en HTML de la carpeta ``tutoriales/``.
 
-Cada caso es un ``.html`` autónomo (su CSS y su JavaScript dentro, sin nada de
-internet). Para añadir otro, crea el archivo: sale en el selector por orden de
+Cada caso es un ``.html`` con su CSS y su JavaScript dentro. El primero sigue el
+estilo del ejemplo «De indicadores a evaluación» y carga GSAP y las letras de
+internet. Para añadir otro, crea el archivo: sale en el selector por orden de
 nombre (``01_…``, ``02_…``) y con el nombre de su ``<title>``.
 
 Solo se incrustan archivos del propio repositorio (``st.iframe`` ejecuta su
