@@ -20,6 +20,8 @@ Al pie del menú de la izquierda se indica de dónde se ha tomado el currículo.
 5. **Generación de documentos**: los Word.
 6. **Guardar proyecto**, siempre antes de cerrar.
 
+> En **Ayuda › Tutorial** hay una animación que sigue un criterio de evaluación hasta la nota del cuaderno.
+
 ## El menú
 
 - Pulsa el título de un grupo (1, 2, 3, 4) para plegarlo o desplegarlo.

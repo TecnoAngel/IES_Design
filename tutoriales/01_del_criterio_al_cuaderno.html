@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Del criterio al cuaderno</title>
+<style>
+  /* Mismo diseño que la app: plano, bordes de 1 px, radio ≤ 4 px.
+     a1 / a2 = los dos colores de actividad de la pestaña Actividades. */
+  :root {
+    --azul:#0F5CA8; --tinta:#17212E; --gris:#556170; --plata:#F3F6FA; --linea:#D6DEE8;
+    --a1:#E3EEF9; --a1b:#93B8DE; --a1t:#2A557F;
+    --a2:#FCE8EC; --a2b:#E9A3B1; --a2t:#8A2A3C;
+    --t:.85s cubic-bezier(.65,0,.25,1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Source Sans Pro","Source Sans 3","Segoe UI",system-ui,sans-serif;
+         color: var(--tinta); background: #fff; }
+  .tuto { max-width: 1000px; margin: 0 auto; border: 1px solid var(--linea); border-radius: 4px; }
+
+  /* Fases (arriba) */
+  .fases { display: flex; border-bottom: 1px solid var(--linea); }
+  .fases button { flex: 1; border: 0; background: #fff; padding: .55rem .2rem; cursor: pointer;
+    font: 700 .74rem/1.2 inherit; font-family: inherit; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--gris); border-right: 1px solid var(--linea); }
+  .fases button:last-child { border-right: 0; }
+  .fases button.on { background: var(--azul); color: #fff; }
+
+  /* Escenario de tamaño fijo 1000×500 que se escala al ancho disponible */
+  .marco { position: relative; overflow: hidden; background: var(--plata); }
+  .escena { position: absolute; left: 0; top: 0; width: 1000px; height: 500px; transform-origin: 0 0; }
+  .x { position: absolute; opacity: 0; pointer-events: none;
+       transition: left var(--t), top var(--t), width var(--t), height var(--t),
+                   opacity .5s ease, transform var(--t), background-color .5s, border-color .5s; }
+  .x.v { opacity: 1; pointer-events: auto; }
+  .caja { background: #fff; border: 1px solid var(--linea); border-radius: 4px; overflow: hidden; }
+  .rot { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+         color: var(--gris); white-space: nowrap; }
+  .cod { display: inline-block; font-weight: 700; color: #fff; background: var(--tinta);
+         border-radius: 3px; padding: .05rem .5rem; white-space: nowrap; }
+  .chip { display: inline-flex; align-items: center; justify-content: center; font-weight: 700;
+          border-radius: 3px; border: 1px solid #B9C4D1; background: #fff; white-space: nowrap; }
+
+  /* Criterio de evaluación */
+  .ce .in { padding: 14px 18px; display: flex; gap: 16px; align-items: center; height: 100%; }
+  .ce .txt { flex: 1; font-size: 1.28rem; font-weight: 600; line-height: 1.35; transition: font-size var(--t); }
+  .ce.mini .txt { font-size: .95rem; }
+  .ce .cod { font-size: 1.05rem; background: var(--azul); }
+  .ce .p { text-align: center; white-space: nowrap; }
+  .ce .p b { display: block; font-size: 1.7rem; color: var(--azul); line-height: 1.1; }
+
+  /* Barra del peso en la materia */
+  .barra { height: 34px; display: flex; background: #fff; border: 1px solid #B9C4D1; }
+  .barra i { display: flex; align-items: center; justify-content: center; font: 700 .85rem inherit;
+             font-style: normal; white-space: nowrap; overflow: hidden; transition: width var(--t); }
+  .barra .s1 { background: var(--azul); color: #fff; }
+  .barra .s2 { background: #5C93C9; color: #fff; }
+  .barra .resto { flex: 1; color: var(--gris); font-weight: 600; }
+
+  /* Filas de indicadores */
+  .il .c { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 10px;
+           transition: opacity .4s, left var(--t), width var(--t); }
+  .il .c1 { left: 0; width: 82px; }
+  .il .c2 { left: 82px; width: 378px; font-size: .98rem; font-weight: 600; line-height: 1.25; }
+  .il .c3 { left: 460px; width: 130px; justify-content: center; }
+  .il .c4 { left: 590px; width: 230px; flex-direction: column; align-items: flex-start;
+            justify-content: center; font-weight: 600; }
+  .il .c4 small { color: var(--gris); font-weight: 400; }
+  .il .c5 { left: 820px; width: 140px; justify-content: center; font-size: 1.5rem; font-weight: 800;
+            color: var(--azul); }
+  .il.corta .c2 { width: 320px; font-size: .9rem; }
+  .il.corta .c3, .il.corta .c4, .il.corta .c5 { opacity: 0; }
+  .hueco { border: 1px dashed #AEBBCA; border-radius: 3px; width: 70px; height: 30px; }
+
+  /* Contenidos que vuelan a su fila */
+  .con { width: 70px; height: 30px; background: #FBF3D5; border-color: #E2C766; color: #6E5A10; z-index: 5; }
+  .contxt { padding: 10px 14px; font-size: .93rem; line-height: 1.3; }
+  .contxt b { color: #6E5A10; }
+
+  /* Actividades: primero son filas, después cabeceras de columna del cuaderno */
+  .act { z-index: 3; }
+  .act.t1 { background: var(--a1); border-color: var(--a1b); }
+  .act.t2 { background: var(--a2); border-color: var(--a2b); }
+  .act .fila, .act .col { position: absolute; inset: 0; display: flex; transition: opacity .4s; }
+  .act .fila { align-items: center; gap: 12px; padding: 0 14px; }
+  .act .col { flex-direction: column; align-items: center; justify-content: center; text-align: center;
+              gap: 6px; padding: 8px; opacity: 0; }
+  .act.encol .fila { opacity: 0; }
+  .act.encol .col { opacity: 1; transition-delay: .5s; }
+  .act .a { font-size: 1.15rem; font-weight: 800; }
+  .act.t1 .a { color: var(--a1t); }
+  .act.t2 .a { color: var(--a2t); }
+  .act .n { font-weight: 700; line-height: 1.2; }
+  .act .ie { font-size: .85rem; color: var(--gris); }
+  .fac { background: #fff; border: 1px solid #B9C4D1; border-radius: 3px; padding: .15rem .7rem;
+         font-size: 1.1rem; font-weight: 800; }
+
+  .flecha { height: 2px; background: var(--azul); width: 0; transition: width .6s ease .5s, opacity .3s; }
+  .flecha::after { content: ""; position: absolute; right: -1px; top: -4px; border-left: 8px solid var(--azul);
+                   border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .flecha.v { width: 70px; }
+
+  /* Cuaderno */
+  .celda { display: flex; align-items: center; justify-content: center; background: #fff;
+           border: 1px solid var(--linea); font-size: 1.15rem; font-weight: 700; }
+  .celda.nom { justify-content: flex-start; padding-left: 14px; font-size: .98rem; font-weight: 600; }
+  .celda.cab { background: #556170; color: #fff; border-color: #556170; flex-direction: column;
+               text-align: center; font-size: .95rem; line-height: 1.3; }
+  .celda span { opacity: 0; transform: scale(1.8); transition: opacity .35s, transform .45s; }
+  .celda.lleno span { opacity: 1; transform: none; }
+  .celda.res { background: #E4ECF5; color: var(--azul); }
+  .celda.foco { border-color: var(--azul); outline: 2px solid var(--azul); outline-offset: -2px; z-index: 4; }
+
+  .formula { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 16px;
+             font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+  .formula .u { padding: .2rem .6rem; border-radius: 3px; border: 1px solid; }
+  .u1 { background: var(--a1); border-color: var(--a1b); }
+  .u2 { background: var(--a2); border-color: var(--a2b); }
+  .formula .fin { color: #fff; background: var(--azul); border-color: var(--azul); }
+
+  /* Explicación y controles */
+  .pie { border-top: 1px solid var(--linea); padding: .9rem 1.1rem 1rem; }
+  .pie h2 { font-size: 1.18rem; color: var(--azul); margin-bottom: .25rem; }
+  .pie p { font-size: .98rem; line-height: 1.45; min-height: 2.9em; }
+  .donde { font-size: .84rem; color: var(--gris); margin-top: .35rem; }
+  .mandos { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+  .mandos button { font: 600 .92rem inherit; font-family: inherit; min-height: 36px; padding: .3rem 1rem;
+    border-radius: 4px; border: 1px solid #B9C4D1; background: #fff; color: var(--tinta); cursor: pointer; }
+  .mandos button.pri { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .mandos button:disabled { opacity: .45; cursor: default; }
+  .puntos { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .puntos i { width: 18px; height: 5px; background: var(--linea); cursor: pointer; transition: background .3s; }
+  .puntos i.on { background: var(--azul); }
+  .cuenta { font-size: .85rem; color: var(--gris); margin-left: .5rem; }
+  button:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="tuto">
+  <nav class="fases" aria-label="Fases"></nav>
+
+  <div class="marco"><div class="escena" aria-hidden="true">
+
+    <div class="x caja ce" id="ce"><div class="in">
+      <span class="cod">CE 1.1</span>
+      <div class="txt">Definir problemas o necesidades planteadas, buscando y contrastando información procedente de diferentes fuentes de manera crítica y segura.</div>
+      <div class="p"><span class="rot">Peso</span><b>10 %</b></div>
+    </div></div>
+
+    <div class="x rot" id="rbarra">Toda la materia · 100 %</div>
+    <div class="x barra" id="barra">
+      <i class="s1" id="s1"></i><i class="s2" id="s2"></i><i class="resto">los demás criterios</i>
+    </div>
+
+    <!-- Cabecera de la tabla de indicadores -->
+    <div class="x rot" id="h1" style="left:32px;top:112px">Indicador</div>
+    <div class="x rot" id="h2" style="left:112px;top:112px">Qué se observa</div>
+    <div class="x rot" id="h3" style="left:497px;top:112px">Contenidos</div>
+    <div class="x rot" id="h4" style="left:620px;top:112px">Instrumento</div>
+    <div class="x rot" id="h5" style="left:846px;top:112px">Peso (PIL)</div>
+
+    <div class="x caja il" id="il1">
+      <div class="c c1"><span class="cod">1.1.1</span></div>
+      <div class="c c2">Describe las fases de resolución de un problema</div>
+      <div class="c c3"><span class="hueco"></span></div>
+      <div class="c c4">Prueba escrita/digital<small>Baremación</small></div>
+      <div class="c c5">60</div>
+    </div>
+    <div class="x caja il" id="il2">
+      <div class="c c1"><span class="cod">1.1.2</span></div>
+      <div class="c c2">Explica cómo ha buscado y contrastado la información</div>
+      <div class="c c3"><span class="hueco"></span></div>
+      <div class="c c4">Prueba oral<small>Rúbrica</small></div>
+      <div class="c c5">40</div>
+    </div>
+
+    <div class="x chip con" id="con1">A.1</div>
+    <div class="x chip con" id="con2">A.2</div>
+    <div class="x caja contxt" id="contxt1"><b>A.1</b> · Estrategias, técnicas y fases de resolución de problemas.</div>
+    <div class="x caja contxt" id="contxt2"><b>A.2</b> · Estrategias de búsqueda crítica de información durante la investigación y definición de problemas.</div>
+
+    <div class="x rot" id="hact" style="left:550px;top:112px">Actividades</div>
+    <div class="x flecha" id="f1" style="left:451px;top:177px"></div>
+    <div class="x flecha" id="f2" style="left:451px;top:279px"></div>
+
+    <div class="x caja act t1" id="act1">
+      <div class="fila"><span class="a">A1</span><div><div class="n">Examen sobre las fases</div><div class="ie">Prueba escrita/digital · evalúa 1.1.1</div></div></div>
+      <div class="col"><span class="a">A1</span><span class="n">Examen sobre las fases</span><span class="ie">Prueba escrita/digital</span><span class="fac">CE 1.1 × 60</span></div>
+    </div>
+    <div class="x caja act t2" id="act2">
+      <div class="fila"><span class="a">A2</span><div><div class="n">Exposición de la búsqueda</div><div class="ie">Prueba oral · evalúa 1.1.2</div></div></div>
+      <div class="col"><span class="a">A2</span><span class="n">Exposición de la búsqueda</span><span class="ie">Prueba oral</span><span class="fac">CE 1.1 × 40</span></div>
+    </div>
+
+    <div id="cuaderno"></div>
+
+    <div class="x caja formula" id="formula">
+      <span>Alumno/a 1:</span>
+      <span class="u u1">6 × 60 %</span> + <span class="u u2">8 × 40 %</span> =
+      <span class="u fin">6,8 en el CE 1.1</span>
+    </div>
+    <div class="x caja formula" id="aporta">
+      El CE 1.1 es el 10 % de la materia → aporta <span class="u fin">0,68 puntos</span> de los 10 de la nota final
+    </div>
+  </div></div>
+
+  <div class="pie">
+    <div aria-live="polite"><h2 id="tit"></h2><p id="txt"></p><div class="donde" id="donde"></div></div>
+    <div class="mandos">
+      <button id="ant">Anterior</button>
+      <button id="sig" class="pri">Siguiente</button>
+      <button id="auto">Reproducir</button>
+      <div class="puntos" id="puntos"></div><span class="cuenta" id="cuenta"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Textos de cada paso: [fase, título, explicación, dónde se hace en la app] ──
+const PASOS = [
+  [0, "Todo empieza en un criterio de evaluación",
+      "Viene del currículo: no se escribe. Tú decides cuánto pesa en la materia; en este ejemplo, un 10 %.",
+      "Diseño de la programación › Criterios de evaluación"],
+  [1, "El criterio se concreta en indicadores de logro",
+      "Cada indicador dice qué se va a observar y con qué instrumento. Aquí uno se mide con una prueba escrita y otro con una prueba oral.",
+      "Diseño de la programación › Indicadores de logro"],
+  [1, "A cada indicador se le asignan sus contenidos",
+      "Los contenidos de la materia se marcan en el indicador que los trabaja (columna CON).",
+      "Indicadores de logro › pulsa la celda CON"],
+  [1, "El peso del criterio se reparte entre sus indicadores",
+      "Con pesos 60 y 40, el 10 % del criterio queda en un 6 % para la prueba escrita y un 4 % para la oral.",
+      "Indicadores de logro › columna PIL"],
+  [2, "Cada indicador se evalúa en una actividad",
+      "El caso más sencillo: una actividad por indicador, con su mismo instrumento. La actividad A1 vale un 6 % de la materia y la A2 un 4 %.",
+      "Programación de aula › Situaciones de aprendizaje › Actividades"],
+  [3, "Las filas se convierten en columnas",
+      "Cada actividad, que era una fila, pasa a ser una columna del cuaderno (Additio o iDoceo), con su criterio y su factor.",
+      "Actividades › 3 · Vista en el cuaderno"],
+  [3, "En el cuaderno solo pones las notas",
+      "Cada columna se califica de 0 a 10 con su instrumento. El factor ya está puesto.",
+      "Additio o iDoceo"],
+  [4, "La nota del criterio sale sola",
+      "Es la media ponderada por los factores. Compara al alumnado 2 y 3: tienen las mismas notas cambiadas de sitio, pero la prueba escrita pesa más.",
+      "Esa nota del criterio cuenta un 10 % en la calificación de la materia"],
+];
+const FASES = ["Criterio", "Indicadores", "Actividades", "Cuaderno", "Nota"];
+
+const $ = id => document.getElementById(id);
+// Coloca y muestra (u oculta) un elemento del escenario
+function pon(id, visible, caja) {
+  const e = typeof id === "string" ? $(id) : id;
+  e.classList.toggle("v", visible);
+  if (caja) for (const k in caja) e.style[k] = caja[k] + "px";
+}
+
+// ── Cuaderno: columna de nombres, tres filas de notas y columna del criterio ──
+const NOTAS = [["6", "8", "6,8"], ["9", "4", "7,0"], ["4", "9", "6,0"]];
+const COLS = [[40, 250], [292, 235], [529, 235], [766, 194]];  // [izquierda, ancho]
+function celda(clase, col, y, alto, html) {
+  const d = document.createElement("div");
+  d.className = "x celda " + clase;
+  Object.assign(d.style, {left: COLS[col][0] + "px", width: COLS[col][1] + "px", top: y + "px", height: alto + "px"});
+  d.innerHTML = html;
+  $("cuaderno").appendChild(d);
+  return d;
+}
+const esquina = celda("cab", 0, 24, 170, "Alumnado");
+const cabNota = celda("cab", 3, 24, 170, "Nota del<br>CE 1.1");
+const nombres = [], notas = [];
+NOTAS.forEach((fila, i) => {
+  const y = 198 + i * 46;
+  nombres.push(celda("nom", 0, y, 44, "Alumno/a " + (i + 1)));
+  notas.push(fila.map((n, j) => celda(j === 2 ? "res" : "", j + 1, y, 44, "<span>" + n + "</span>")));
+});
+
+// ── El estado del escenario en cada paso ──
+let paso = 0, esperas = [], reloj = null;
+const luego = (ms, f) => esperas.push(setTimeout(f, ms));
+
+function escena(n) {
+  esperas.forEach(clearTimeout); esperas = [];
+
+  // Criterio: grande al principio, cabecera después, y desaparece al llegar al cuaderno
+  pon("ce", n <= 4, n === 0 ? {left: 110, top: 70, width: 780, height: 200}
+                            : {left: 20, top: 20, width: 960, height: 76});
+  $("ce").classList.toggle("mini", n > 0);
+
+  // Barra de la materia
+  pon("rbarra", n === 0 || n === 3, n === 0 ? {left: 110, top: 316} : {left: 20, top: 392});
+  pon("barra", n === 0 || n === 3, n === 0 ? {left: 110, top: 342, width: 780}
+                                           : {left: 20, top: 418, width: 960});
+  const partido = n === 3;
+  $("s1").style.width = partido ? "6%" : "10%";
+  $("s2").style.width = partido ? "4%" : "0%";
+  $("s1").textContent = partido ? "6 %" : "10 %";
+  $("s2").textContent = partido ? "4 %" : "";
+
+  // Indicadores
+  const filas = n >= 1 && n <= 4, corta = n === 4;
+  ["h1", "h2"].forEach(h => pon(h, filas));
+  ["h3", "h4", "h5"].forEach(h => pon(h, filas && !corta));
+  [1, 2].forEach(i => {
+    const e = $("il" + i);
+    const y = 138 + (i - 1) * 102;
+    pon(e, filas, {left: 20, top: n === 0 ? y + 60 : y, width: corta ? 420 : 960, height: 90});
+    e.classList.toggle("corta", corta);
+    e.querySelector(".c5").style.transform = n === 3 ? "scale(1.25)" : "none";
+    e.querySelector(".c5").style.opacity = corta ? 0 : (n >= 3 ? 1 : .25);
+  });
+
+  // Contenidos: aparecen abajo con su texto y vuelan a la fila
+  const destino = i => ({left: 511, top: 168 + (i - 1) * 102});
+  [1, 2].forEach(i => {
+    const abajo = {left: 40, top: 350 + (i - 1) * 62};
+    pon("contxt" + i, n === 2, {left: 125, top: abajo.top - 8, width: 835, height: 52});
+    if (n === 2) {
+      pon("con" + i, true, abajo);
+      luego(1300 + (i - 1) * 500, () => pon("con" + i, true, destino(i)));
+    } else {
+      pon("con" + i, n === 3, n < 2 ? abajo : destino(i));
+    }
+  });
+
+  // Actividades: filas a la derecha (paso 4) → columnas del cuaderno (5 en adelante)
+  pon("hact", n === 4);
+  pon("f1", n === 4); pon("f2", n === 4);
+  [1, 2].forEach(i => {
+    const e = $("act" + i), enCol = n >= 5;
+    pon(e, n >= 4, enCol
+      ? {left: COLS[i][0], top: 24, width: COLS[i][1], height: 170}
+      : {left: n < 4 ? 640 : 540, top: 138 + (i - 1) * 102, width: 440, height: 90});
+    e.classList.toggle("encol", enCol);
+  });
+
+  // Cuaderno
+  const cuad = n >= 5;
+  [esquina, ...nombres].forEach(c => pon(c, cuad));
+  notas.forEach((fila, f) => fila.forEach((c, j) => {
+    pon(c, cuad && (j < 2 || n >= 7));
+    c.classList.remove("lleno", "foco");
+    if (n >= 7) c.classList.add("lleno");
+    if (n === 6 && j < 2) luego(500 + f * 450 + j * 200, () => c.classList.add("lleno"));
+    if (n === 7 && f === 0) c.classList.add("foco");
+  }));
+  pon(cabNota, n >= 7);
+  pon("formula", n === 7, {left: 40, top: 356, width: 920, height: 56});
+  pon("aporta", n === 7, {left: 40, top: 424, width: 920, height: 56});
+}
+
+// ── Controles ──
+function ir(n) {
+  paso = Math.max(0, Math.min(PASOS.length - 1, n));
+  const [fase, tit, txt, donde] = PASOS[paso];
+  escena(paso);
+  $("tit").textContent = tit;
+  $("txt").textContent = txt;
+  $("donde").textContent = (paso === 7 ? "" : "Dónde: ") + donde;
+  $("ant").disabled = paso === 0;
+  $("sig").disabled = paso === PASOS.length - 1;
+  $("cuenta").textContent = (paso + 1) + " / " + PASOS.length;
+  [...$("puntos").children].forEach((p, i) => p.classList.toggle("on", i <= paso));
+  [...document.querySelector(".fases").children].forEach((b, i) => b.classList.toggle("on", i === fase));
+}
+function parar() { clearInterval(reloj); reloj = null; $("auto").textContent = "Reproducir"; }
+function reproducir() {
+  if (reloj) return parar();
+  if (paso === PASOS.length - 1) ir(0);
+  $("auto").textContent = "Pausa";
+  reloj = setInterval(() => { ir(paso + 1); if (paso === PASOS.length - 1) parar(); }, 5500);
+}
+const manual = n => { parar(); ir(n); };
+
+FASES.forEach((f, i) => {
+  const b = document.createElement("button");
+  b.textContent = (i + 1) + " · " + f;
+  b.onclick = () => manual(PASOS.findIndex(p => p[0] === i));
+  document.querySelector(".fases").appendChild(b);
+});
+PASOS.forEach((p, i) => {
+  const d = document.createElement("i");
+  d.title = p[1];
+  d.onclick = () => manual(i);
+  $("puntos").appendChild(d);
+});
+$("ant").onclick = () => manual(paso - 1);
+$("sig").onclick = () => manual(paso + 1);
+$("auto").onclick = reproducir;
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") manual(paso + 1);
+  if (e.key === "ArrowLeft") manual(paso - 1);
+});
+
+// Escala el escenario al ancho disponible
+function escalar() {
+  const marco = document.querySelector(".marco");
+  const k = marco.clientWidth / 1000;
+  document.querySelector(".escena").style.transform = "scale(" + k + ")";
+  marco.style.height = (500 * k) + "px";
+}
+new ResizeObserver(escalar).observe(document.querySelector(".marco"));
+escalar();
+ir(0);
+</script>
+</body>
+</html>

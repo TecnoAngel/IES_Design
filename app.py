@@ -462,6 +462,7 @@ NAV = [
         ("doc_otros", "Otros informes"),
     ]),
     ("Ayuda", [
+        ("ayuda_tutorial", "Tutorial"),
         ("ayuda_doc", "Documentación"),
     ]),
 ]
@@ -2970,6 +2971,12 @@ elif page == "doc_didactica":
             )
         else:
             st.success("Todos los textos de Redacción están rellenos.")
+
+# PÁGINA: AYUDA › TUTORIAL (no necesita proyecto). Las animaciones, en tutoriales/.
+elif page == "ayuda_tutorial":
+    from ui import tutorial as ui_tutorial
+
+    ui_tutorial.pintar()
 
 # PÁGINA: AYUDA › DOCUMENTACIÓN (no necesita proyecto). Los textos están en docs/.
 elif page == "ayuda_doc":
