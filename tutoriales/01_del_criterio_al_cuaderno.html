@@ -16,9 +16,9 @@
 /* ---------- Datos del ejemplo ---------- */
 const CE_TXT='Definir problemas o necesidades planteadas, buscando y contrastando información de diferentes fuentes de manera crítica y segura.';
 const IL=[
-  {cod:'IL 1.1.1',txt:'Describe las fases de resolución',con:['A.1.1','A.1.2'],ie:'Prueba escrita',cc:'baremación',pil:6,col:'a',
+  {cod:'IL 1.1.1',txt:'Describe las fases de resolución',con:['A.1.1','A.1.2'],ie:'Prueba escrita',cc:'baremación',pil:60,col:'a',
    act:'A1 · Examen',actTxt:'Examen sobre las fases'},
-  {cod:'IL 1.1.2',txt:'Explica cómo ha buscado información',con:['B.2.3','A.1.2'],ie:'Prueba oral',cc:'rúbrica',pil:4,col:'b',
+  {cod:'IL 1.1.2',txt:'Explica cómo ha buscado información',con:['B.2.3','A.1.2'],ie:'Prueba oral',cc:'rúbrica',pil:40,col:'b',
    act:'A2 · Exposición',actTxt:'Exposición de la búsqueda'}];
 const NOTAS=[['Ana',6,8],['Bruno',9,4],['Carla',4,9]];
 
@@ -132,8 +132,8 @@ iniciar([
   tl.to(cs,{opacity:1,duration:.4,stagger:.2}).to(mitades,{opacity:0,duration:.4,stagger:.2},'<');
  }},
 
-{eyebrow:'4 · Pesos de los indicadores',title:'El peso se reparte: 6 y 4',
- lead:'La prueba escrita pesará 6 de cada 10 partes del criterio y la oral, 4.',
+{eyebrow:'4 · Pesos de los indicadores',title:'El peso se reparte: 60 y 40',
+ lead:'La prueba escrita pesará un 60 % del criterio y la oral, un 40 %.',
  where:'Indicadores de logro › columna PIL',
  build(tl){
   tabla('pil');
@@ -146,7 +146,7 @@ iniciar([
     tl.to(bola,{x:COL.pil.x,y:FY[i],width:COL.pil.w,height:FH,duration:.8,ease:'power3.inOut'},'<');
     tl.to(cs[i],{opacity:1,duration:.3},'>-.1').to(bola,{opacity:0,duration:.3},'<');
   });
-  const res=box('result','<strong>6 + 4 = 10 → un 6 % y un 4 % de la materia</strong>',230,452,540,58);
+  const res=box('result','<strong>60 + 40 = 100 → un 6 % y un 4 % de la materia</strong>',230,452,540,58);
   tl.from(res,{opacity:0,y:'+=14',duration:.45},'+=.2');
  }},
 
@@ -259,7 +259,7 @@ iniciar([
   const hl=box('hl','',30,290,940,36,null,{opacity:0});
   stage.insertBefore(hl,g.els[1]);
   tl.to(hl,{opacity:1,duration:.3},.3);
-  const form=box('result','<small>Ana: (6 × 6 + 8 × 4) / 10</small><strong>CE 1.1 = <span class="v">0,0</span></strong>',20,418,420,106);
+  const form=box('result','<small>Ana: (6 × 60 + 8 × 40) / 100</small><strong>CE 1.1 = <span class="v">0,0</span></strong>',20,418,420,106);
   tl.from(form,{opacity:0,y:'+=14',duration:.4},'<.1');
   [0,1].forEach(i=>{
     const dot=box('mark','',CX[i+1]+CW[i+1]/2-8,300,16,16,IL[i].col,{opacity:0});

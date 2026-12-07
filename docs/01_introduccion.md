@@ -25,5 +25,5 @@ Al pie del menú de la izquierda se indica de dónde se ha tomado el currículo.
 ## El menú
 
 - Pulsa el título de un grupo (1, 2, 3, 4) para plegarlo o desplegarlo.
-- La flecha `«` de arriba oculta la barra lateral entera y deja más sitio a las tablas.
+- La barra lateral empieza oculta: ábrela con la flecha `»` de arriba a la izquierda. Con `«` se vuelve a ocultar.
 - Dentro de las páginas, muchos apartados tienen una flecha a la izquierda del título para plegarlos.

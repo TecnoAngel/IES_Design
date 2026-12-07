@@ -30,7 +30,8 @@ def _favicon():
         return None
 
 
-st.set_page_config(page_title="IES Diseño", page_icon=_favicon(), layout="wide")
+st.set_page_config(page_title="IES Diseño", page_icon=_favicon(), layout="wide",
+                   initial_sidebar_state="collapsed")
 
 # Aviso claro si se ha lanzado con el entorno equivocado (p. ej. el venv de otro
 # proyecto que VSCode dejó activo): faltarían dependencias.
