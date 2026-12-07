@@ -4,410 +4,263 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Del criterio al cuaderno</title>
-<!-- Estilo del ejemplo «De indicadores a evaluación»: escenario de 360×640 que se
-     escala, una escena por idea y GSAP para mover las piezas. GSAP y las letras se
-     cargan de internet. Cada escena es un objeto de la lista «scenes». -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
-<style>
-:root{
-  --bg:#EEF1F5; --stage:#FFFFFF; --ink:#18212E; --muted:#5D6878; --line:#D5DBE4; --surface:#F7F9FC;
-  --accent:#2F5BD3;
-  --ce1:#0E8C7F; --ce2:#C77A0A; --ce3:#7B4CC9; --ce4:#C23E64;
-  --ce1-soft:#DDF2EF; --ce2-soft:#FBEBD2; --ce3-soft:#ECE3FA; --ce4-soft:#F9E0E7;
-  --f-display:"Sora","Segoe UI",system-ui,sans-serif;
-  --f-body:"Inter",system-ui,-apple-system,sans-serif;
-  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
-}
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hidden;border-radius:14px;
-  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-#viewport{position:relative;height:652px;touch-action:pan-y;cursor:pointer}
-#stage{position:absolute;left:0;top:0;width:360px;height:640px;transform-origin:0 0;
-  background:var(--stage);border-radius:22px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 30px rgba(20,30,50,.08)}
-#links{position:absolute;inset:0;width:360px;height:640px;pointer-events:none;overflow:visible}
-#links path{fill:none;stroke-width:2;stroke-linecap:round}
-.head{position:absolute;left:20px;right:20px;top:22px}
-#eyebrow{font:700 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-#title{font:700 22px/1.18 var(--f-display);margin:9px 0 8px;text-wrap:balance;letter-spacing:-.01em}
-#lead{font:400 13px/1.42 var(--f-body);color:var(--muted);margin:0}
-#where{position:absolute;left:20px;right:20px;bottom:12px;text-align:center;font:500 9.5px/1.3 var(--f-mono);color:var(--muted)}
-.n{position:absolute;left:0;top:0;will-change:transform}
-.row{display:flex;align-items:center;gap:8px;padding:0 10px 0 11px;background:var(--surface);
-  border:1px solid var(--line);border-left:5px solid var(--c);border-radius:9px;font-size:12.5px;overflow:hidden}
-.code{font:700 11px/1 var(--f-mono);color:var(--c);flex:none}
-.txt{flex:1;min-width:0;line-height:1.2}
-.txt small{display:block;font:500 10px/1.1 var(--f-mono);color:var(--muted);margin-top:4px}
-.pill{flex:none;font:700 11px/1 var(--f-mono);padding:5px 7px;border-radius:99px;background:var(--cs);color:var(--c);white-space:nowrap}
-.slot{flex:none;width:40px;height:22px;border:1.5px dashed var(--line);border-radius:99px}
-.chip{display:flex;align-items:center;justify-content:center;font:700 11px/1 var(--f-mono);border-radius:99px;background:var(--c);color:#fff;z-index:5}
-.ce-card{background:var(--cs);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:7px}
-.ce-card b{font:700 13px/1 var(--f-mono);color:var(--c)}
-.ce-card span{font-size:13px;line-height:1.32}
-.info{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;font-size:12px;line-height:1.3}
-.act{background:var(--cs);border:1.5px solid var(--c);border-radius:12px;padding:0 14px;display:flex;align-items:center;gap:10px;overflow:hidden}
-.act b{font:600 13.5px/1.2 var(--f-body);flex:1}
-.act b small{display:block;font:500 10px/1.1 var(--f-mono);color:var(--muted);margin-top:4px}
-.act .pill{background:var(--stage)}
-.result{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 14px;border-radius:12px;background:var(--ink);color:var(--stage)}
-.result small{font:500 11px/1.3 var(--f-mono);opacity:.75}
-.result strong{font:700 16px/1.25 var(--f-display)}
-.frame{background:var(--surface);border:1px solid var(--line);border-radius:14px}
-.track{background:var(--surface);border:1px solid var(--line);border-radius:9px}
-.seg{background:var(--c);border-radius:7px;display:flex;align-items:center;justify-content:center;color:#fff;font:700 13px/1 var(--f-mono);overflow:hidden;white-space:nowrap}
-.cap{font:700 10.5px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.gh{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;border-radius:9px;
-  background:var(--c);color:#fff;overflow:hidden}
-.gh b{font:700 13px/1 var(--f-mono)}
-.gh span{font:500 9.5px/1.15 var(--f-body);padding:0 3px}
-.gh em{font:700 10px/1 var(--f-mono);font-style:normal;background:#fff;color:var(--c);padding:4px 6px;border-radius:99px;white-space:nowrap}
-.gh.plain{background:none;color:var(--muted);font:600 10.5px/1.15 var(--f-body)}
-.bar{background:var(--c);border-radius:9px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;overflow:hidden;white-space:nowrap}
-.bar span{font:600 13px/1 var(--f-body)}
-.bar em{font:700 11px/1 var(--f-mono);font-style:normal}
-.colbox{border:2px solid var(--c);border-radius:10px}
-.gcell{display:flex;align-items:center;font-size:13px;padding:0 6px;font-variant-numeric:tabular-nums}
-.gcell.num{justify-content:center;font:600 15px/1 var(--f-body)}
-.gcell.res{justify-content:center;font:700 15px/1 var(--f-display);color:var(--c);background:var(--cs);border-radius:7px}
-.hl{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:8px}
-.mark{border-radius:50%;background:var(--c);z-index:6}
-.bin{border-radius:12px;background:var(--cs);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center}
-.bin b{font:700 11px/1.2 var(--f-mono);color:var(--c)}
-.bin strong{font:700 20px/1 var(--f-display);font-variant-numeric:tabular-nums}
-.bin small{font:500 10px/1.2 var(--f-mono);color:var(--muted)}
-.note{font:500 12px/1.35 var(--f-body);color:var(--muted);text-align:center}
-.hint{display:flex;align-items:center;justify-content:center;gap:8px;font:600 13px/1 var(--f-body);color:var(--accent)}
-.hint svg{width:22px;height:22px}
-.btn{display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--stage);border-radius:99px;font:600 14px/1 var(--f-body);cursor:pointer}
-nav{display:flex;align-items:center;justify-content:center;gap:34px;padding:6px 16px 12px}
-nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--stage);color:var(--ink);
-  font:600 20px/1 var(--f-body);cursor:pointer;display:flex;align-items:center;justify-content:center}
-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-nav button:disabled{opacity:.35;cursor:default}
-#dots{display:flex;gap:6px;align-items:center}
-#dots i{width:7px;height:7px;border-radius:99px;background:var(--line);cursor:pointer;transition:width .25s,background .25s}
-#dots i.on{width:22px;background:var(--accent)}
-</style>
+<link rel="stylesheet" href="motor.css">
 </head>
 <body>
-
-<div id="viewport">
-  <div id="stage">
-    <svg id="links" viewBox="0 0 360 640" aria-hidden="true"></svg>
-    <div class="head" aria-live="polite">
-      <div id="eyebrow"></div>
-      <h1 id="title"></h1>
-      <p id="lead"></p>
-    </div>
-    <div id="where"></div>
-  </div>
-</div>
-<nav>
-  <button id="prev" aria-label="Escena anterior">‹</button>
-  <div id="dots"></div>
-  <button id="next" aria-label="Escena siguiente">›</button>
-</nav>
-
+<!-- Caso 1: un criterio, dos indicadores, una actividad por indicador.
+     Aquí van solo los datos y las escenas; el motor está en motor.js. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="motor.js"></script>
 <script>
-if(!window.gsap){
-  document.getElementById('title').textContent='No se ha podido cargar la animación';
-  document.getElementById('lead').textContent='Hace falta conexión a internet. Recarga la página.';
-}
-const stage=document.getElementById('stage'), svg=document.getElementById('links'), vp=document.getElementById('viewport');
-const NS='http://www.w3.org/2000/svg';
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* a = indicador 1 y su actividad · b = indicador 2 y la suya · c = criterio · d = contenidos */
-const C={a:['var(--ce1)','var(--ce1-soft)'],b:['var(--ce2)','var(--ce2-soft)'],c:['var(--ce3)','var(--ce3-soft)'],d:['var(--ce4)','var(--ce4-soft)']};
-const fmt=(v,d)=>v.toFixed(d).replace('.',',');
+/* ---------- Datos del ejemplo ---------- */
 const CE_TXT='Definir problemas o necesidades planteadas, buscando y contrastando información procedente de diferentes fuentes de manera crítica y segura.';
 const IL=[
-  {cod:'IL 1.1.1',txt:'Describe las fases de resolución de un problema',ie:'Prueba escrita · baremación',pil:60,con:'A.1',col:'a'},
-  {cod:'IL 1.1.2',txt:'Explica cómo ha buscado y contrastado la información',ie:'Prueba oral · rúbrica',pil:40,con:'A.2',col:'b'}];
+  {cod:'IL 1.1.1',txt:'Describe las fases de resolución de un problema',con:'A.1',
+   conTxt:'Estrategias, técnicas y fases de resolución de problemas.',ie:'Prueba escrita',cc:'baremación',pil:60,col:'a'},
+  {cod:'IL 1.1.2',txt:'Explica cómo ha buscado y contrastado la información',con:'A.2',
+   conTxt:'Estrategias de búsqueda crítica de información durante la investigación y definición de problemas.',ie:'Prueba oral',cc:'rúbrica',pil:40,col:'b'}];
 const ACT=[
-  {cod:'A1',txt:'Examen sobre las fases',corto:'Examen',ie:'Prueba escrita'},
-  {cod:'A2',txt:'Exposición de la búsqueda',corto:'Exposición',ie:'Prueba oral'}];
+  {cod:'A1',txt:'Examen sobre las fases',corto:'Examen'},
+  {cod:'A2',txt:'Exposición de la búsqueda',corto:'Exposición'}];
 const NOTAS=[['Ana',6,8],['Bruno',9,4],['Carla',4,9]];
 
-/* El escenario se escala al ancho; el alto de la página sigue al escenario */
-function fit(){
-  const w=vp.clientWidth; if(!w)return;
-  const s=Math.max(.3,Math.min((w-24)/360,1));
-  vp.style.height=(640*s+12)+'px';
-  stage.style.transform=`translate(${(w-360*s)/2}px,6px) scale(${s})`;
-}
-new ResizeObserver(fit).observe(vp);
+/* ---------- Piezas propias del caso ---------- */
+const X=[20,510], W=470;          /* las dos mitades del escenario */
 
-function box(cls,html,x,y,w,h,col,extra){
-  const d=document.createElement('div');d.className='n '+cls;d.innerHTML=html||'';
-  if(col){d.style.setProperty('--c',C[col][0]);d.style.setProperty('--cs',C[col][1]);}
-  stage.appendChild(d);gsap.set(d,Object.assign({x,y,width:w,height:h},extra||{}));return d;
-}
-function path(d,color,dash){
-  const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.style.stroke=color||'var(--muted)';
-  svg.appendChild(p);const L=p.getTotalLength();
-  if(dash){p.style.strokeDasharray='4 5';gsap.set(p,{opacity:0});}
-  else{p.style.strokeDasharray=L;p.style.strokeDashoffset=L;}
-  return p;
-}
-const draw={strokeDashoffset:0,duration:.4,ease:'power2.inOut'};
-function curve(x1,y1,x2,y2){const m=(y1+y2)/2;return `M${x1} ${y1} C${x1} ${m} ${x2} ${m} ${x2} ${y2}`;}
-function counter(el,to,tl,at,dec=1,dur=.8){
-  const o={v:0};tl.to(o,{v:to,duration:dur,ease:'power1.out',onUpdate:()=>el.textContent=fmt(o.v,dec)},at);
-}
-function ilRow(i,x,y,w,h,fin){
+function ceCard(y,h){return box('ce-card',`<b>CE 1.1</b><span>${CE_TXT}</span>`,20,y,960,h,'c');}
+
+/* Tarjeta de un indicador: cabecera + hueco de contenidos + hueco de instrumento.
+   con / ie: true si el hueco ya está relleno. */
+const cont=i=>`<b>${IL[i].con}</b><span>${IL[i].conTxt}</span>`;
+const inst=i=>`<b>${IL[i].ie}</b><span>se califica con ${IL[i].cc}</span>`;
+function tarjetaIL(i,y,{con=false,ie=false}={}){
   const d=IL[i];
-  return box('row',`<span class="code">${d.cod}</span><span class="txt">${d.txt}<small>${d.ie}</small></span>${fin||''}`,x,y,w,h,d.col);
+  const fondo=box('card','',X[i],y,W,300,d.col);
+  const top=box('cardtop',`<b>${d.cod}</b><span>${d.txt}</span>`,X[i]+2,y+2,W-4,104,d.col);
+  const s1=box('slot','Contenidos',X[i]+18,y+112,W-36,86);
+  const s2=box('slot','Instrumento de evaluación',X[i]+18,y+212,W-36,68);
+  const els=[fondo,top,s1,s2];
+  if(con)els.push(box('fill',cont(i),X[i]+18,y+112,W-36,86,'d'));
+  if(ie)els.push(box('fill',inst(i),X[i]+18,y+212,W-36,68,d.col));
+  return els;
 }
-function ceCard(y,h){return box('ce-card',`<b>CE 1.1</b><span>${CE_TXT}</span>`,20,y,320,h,'c');}
 
-/* Cuaderno común a las dos últimas escenas: nombres, A1, A2 y nota del criterio */
-const CX=[28,120,194,268], CW=[88,70,70,64];
+/* Cuaderno de las dos últimas escenas: nombres, A1, A2 y nota del criterio */
+const CX=[40,330,540,750], CW=[270,200,200,210];
 function cuaderno(conNotas){
-  const els=[box('frame','',20,180,320,214)];
-  els.push(box('gh plain','Alumnado',CX[0],188,CW[0],66,null,{alignItems:'flex-start',paddingLeft:6}));
-  [0,1].forEach(i=>els.push(box('gh',`<b>${ACT[i].cod}</b><span>${ACT[i].corto}</span><em>× ${IL[i].pil}</em>`,CX[i+1],188,CW[i+1],66,IL[i].col)));
-  els.push(box('gh','<b>CE 1.1</b><span>nota</span>',CX[3],188,CW[3],66,'c'));
-  NOTAS.forEach((f,r)=>els.push(box('gcell',f[0],CX[0],262+r*42,CW[0],36)));
-  const notas=NOTAS.map((f,r)=>[0,1].map(i=>box('gcell num',conNotas?f[i+1]:'',CX[i+1],262+r*42,CW[i+1],36)));
-  const res=NOTAS.map((f,r)=>box('gcell res','–',CX[3],262+r*42,CW[3],36,'c'));
+  const els=[box('frame','',20,140,960,236)];
+  els.push(box('gh plain','Alumnado',CX[0],150,CW[0],84));
+  [0,1].forEach(i=>els.push(box('gh',`<b>${ACT[i].cod} · ${ACT[i].corto}</b><span>${IL[i].ie}</span><em>CE 1.1 × ${IL[i].pil}</em>`,CX[i+1],150,CW[i+1],84,IL[i].col)));
+  els.push(box('gh','<b>CE 1.1</b><span>nota del criterio</span>',CX[3],150,CW[3],84,'c'));
+  NOTAS.forEach((f,r)=>els.push(box('gcell',f[0],CX[0],242+r*44,CW[0],38)));
+  const notas=NOTAS.map((f,r)=>[0,1].map(i=>box('gcell num',conNotas?f[i+1]:'',CX[i+1],242+r*44,CW[i+1],38)));
+  const res=NOTAS.map((f,r)=>box('gcell res','–',CX[3],242+r*44,CW[3],38,'c'));
   return {els,notas,res};
 }
 
 /* ---------- Escenas ---------- */
-const scenes=[
+iniciar([
 {eyebrow:'Introducción',title:'Del criterio al cuaderno',
- lead:'Cómo un criterio de evaluación se convierte en filas, esas filas en actividades y las actividades en columnas con nota.',
- where:'',
+ lead:'Cómo un criterio de evaluación se divide en indicadores de logro, estos se llevan al aula y acaban en una nota.',
  build(tl){
-  const data=[['CE 1.1','Definir problemas buscando información','c'],['IL 1.1.1','Describe las fases','a'],['IL 1.1.2','Explica cómo ha buscado','b'],['A1 · A2','Examen y exposición','d']];
-  const rows=data.map((d,i)=>box('row',`<span class="code">${d[0]}</span><span class="txt">${d[1]}</span>`,20,200+i*56,320,46,d[2]));
-  tl.from(rows,{y:'-=120',opacity:0,rotation:()=>gsap.utils.random(-6,6),duration:.7,ease:'back.out(1.6)',stagger:.12},.2);
-  tl.to(rows,{x:i=>[14,34,10,30][i],duration:.6,ease:'sine.inOut',stagger:.06},'+=.2');
-  tl.to(rows,{x:20,duration:.5,ease:'sine.inOut'});
-  const hint=box('hint',`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 1 1 4 0v5"/><path d="M13 10V8a2 2 0 1 1 4 0v4"/><path d="M17 11a2 2 0 1 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3l-3-5a2 2 0 0 1 3-2l2 2"/></svg>Toca o desliza para avanzar`,20,470,320,40);
-  tl.from(hint,{opacity:0,y:'+=10',duration:.5});
-  const note=box('note','Criterio y contenidos de Tecnología y Digitalización, 1.º ESO. Indicadores, actividades, pesos y notas son un ejemplo.',30,540,300,50);
+  const data=[['CE 1.1','Criterio','c'],['2 IL','Indicadores','a'],['A1 · A2','Actividades','b'],['6,8','Nota','d']];
+  const fichas=data.map((d,i)=>box('bin',`<b style="font-size:17px">${d[1].toUpperCase()}</b><strong>${d[0]}</strong>`,20+i*246,200,222,150,d[2]));
+  tl.from(fichas,{y:'-=120',opacity:0,rotation:()=>gsap.utils.random(-8,8),duration:.7,ease:'back.out(1.6)',stagger:.15},.2);
+  const hint=box('hint','Toca, desliza o usa las flechas para avanzar ›',20,396,960,30);
+  tl.from(hint,{opacity:0,y:'+=10',duration:.5},'+=.2');
+  const note=box('note','Criterio y contenidos de Tecnología y Digitalización, 1.º ESO.<br>Los indicadores, actividades, pesos y notas son un ejemplo.',20,454,960,56);
   tl.from(note,{opacity:0,duration:.5},'<.2');
  }},
 
-{eyebrow:'1 · Criterio',title:'Todo empieza en un criterio',
+{eyebrow:'1 · Criterio',title:'Todo empieza en un criterio de evaluación',
  lead:'Viene del currículo: no se escribe. Tú decides cuánto pesa en la materia.',
  where:'Diseño de la programación › Criterios de evaluación',
  build(tl){
-  const ce=ceCard(180,120);
-  tl.from(ce,{opacity:0,scale:.9,duration:.55,ease:'back.out(1.5)'},.15);
-  const cap=box('cap','Toda la materia · 100 %',20,332,320,14);
-  const track=box('track','',20,356,320,46);
-  const seg=box('seg','10 %',20,356,32,46,'c',{fontSize:10});
+  const ce=ceCard(150,140);
+  tl.from(ce,{opacity:0,scale:.92,duration:.55,ease:'back.out(1.5)'},.15);
+  const cap=box('cap','Toda la materia · 100 %',20,324,960,16);
+  const track=box('track','',20,348,960,58);
+  const seg=box('seg','10 %',20,348,96,58,'c');
   tl.from([cap,track],{opacity:0,duration:.35},'+=.2');
   tl.from(seg,{width:0,duration:.8,ease:'power3.inOut'});
-  const res=box('result','<small>Peso del criterio 1.1</small><strong><span class="v">0</span> % de la nota final</strong>',20,440,320,70);
+  const res=box('result','<strong>El criterio 1.1 es el <span class="v">0</span> % de la nota final</strong>',250,436,500,66);
   tl.from(res,{opacity:0,y:'+=14',duration:.45},'+=.1');
   counter(res.querySelector('.v'),10,tl,'<.1',0);
  }},
 
-{eyebrow:'2 · Indicadores',title:'El criterio se concreta en filas',
- lead:'Cada indicador de logro es una fila: dice qué se observa y con qué instrumento.',
+{eyebrow:'2 · Indicadores',title:'El criterio se divide en dos',
+ lead:'Cada parte es un indicador de logro: una cosa concreta que vas a observar.',
  where:'Diseño de la programación › Indicadores de logro',
  build(tl){
-  const ce=ceCard(180,108);
+  const ce=ceCard(138,76);
   tl.from(ce,{opacity:0,y:'-=16',duration:.4},.1);
-  const rs=[0,1].map(i=>ilRow(i,48,316+i*76,292,64));
-  const ps=[1,0].map(i=>path(`M32 288 V${348+i*76} H48`,C[IL[i].col][0])).reverse();
-  rs.forEach((r,i)=>{
-    tl.to(ps[i],draw,.55+i*.5);
-    tl.from(r,{opacity:0,x:'+=60',duration:.55,ease:'power3.out'},.75+i*.5);
-  });
-  const note=box('note','Una prueba escrita y una prueba oral.',20,494,320,30);
-  tl.from(note,{opacity:0,duration:.4},'+=.2');
+  /* una copia del criterio se parte por la mitad y cada mitad se abre en su tarjeta */
+  const mitades=[0,1].map(i=>box('piece','',20+i*480,138,480,76,'c',{opacity:0}));
+  tl.set(mitades,{opacity:1},'+=.6');
+  tl.to(mitades,{rotation:i=>[-1.5,1.5][i],duration:.1,yoyo:true,repeat:5});
+  tl.to(mitades,{x:i=>X[i],y:228,width:W,duration:.45,ease:'power2.out'});
+  tl.to(mitades,{y:230,height:290,duration:.6,ease:'power3.inOut'});
+  const tarjetas=[0,1].map(i=>tarjetaIL(i,224));
+  tarjetas.flat().forEach(e=>gsap.set(e,{opacity:0}));
+  const ps=[0,1].map(i=>path(`M500 214 C500 224 ${X[i]+W/2} 214 ${X[i]+W/2} 224`,IL[i].col));
+  tl.to(ps,draw,'<');
+  tl.to(tarjetas.flat(),{opacity:1,duration:.35,stagger:.03});
+  tl.to(mitades,{opacity:0,duration:.3},'<.1');
  }},
 
-{eyebrow:'3 · Contenidos',title:'Cada fila recibe sus contenidos',
+{eyebrow:'3 · Contenidos',title:'En cada indicador se meten sus contenidos',
  lead:'Los contenidos de la materia se marcan en el indicador que los trabaja.',
  where:'Indicadores de logro › pulsa la celda CON',
  build(tl){
-  const rs=[0,1].map(i=>ilRow(i,20,180+i*76,320,64,'<span class="slot"></span>'));
-  tl.from(rs,{opacity:0,y:'-=14',duration:.35,stagger:.1},.1);
-  const textos=['Estrategias, técnicas y fases de resolución de problemas.','Estrategias de búsqueda crítica de información durante la investigación y definición de problemas.'];
-  const cap=box('cap','Contenidos de la materia',20,358,320,14);
-  const infos=textos.map((t,i)=>box('info',`<span style="margin-left:48px">${t}</span>`,20,382+i*84,320,72));
-  tl.from([cap,...infos],{opacity:0,y:'+=18',duration:.4,stagger:.12},'+=.2');
-  const chips=IL.map((d,i)=>box('chip',d.con,30,407+i*84,40,22,'d'));
-  tl.from(chips,{scale:0,duration:.3,stagger:.12,ease:'back.out(2.5)'},'-=.1');
-  chips.forEach((ch,i)=>{
-    tl.to(ch,{x:290,y:201+i*76,duration:.8,ease:'power3.inOut'},i?'-=.4':'+=.5');
-    tl.to(ch,{scale:1.3,duration:.15,yoyo:true,repeat:1});
-    tl.to(infos[i],{opacity:.45,duration:.3},'<');
+  const tarjetas=[0,1].map(i=>tarjetaIL(i,140));
+  tl.from(tarjetas.flat(),{opacity:0,duration:.3},.1);
+  /* los contenidos esperan abajo y suben a su hueco */
+  const cs=[0,1].map(i=>box('fill',cont(i),X[i]+18,452,W-36,72,'d',{boxShadow:'0 8px 22px rgba(20,30,60,.16)'}));
+  tl.from(cs,{opacity:0,y:'+=40',duration:.45,stagger:.15,ease:'back.out(1.5)'},'+=.1');
+  cs.forEach((c,i)=>{
+    tl.to(c,{y:252,height:86,boxShadow:'0 0 0 rgba(0,0,0,0)',duration:.8,ease:'power3.inOut'},i?'-=.35':'+=.6');
   });
  }},
 
-{eyebrow:'4 · Pesos',title:'El peso se reparte entre las filas',
+{eyebrow:'4 · Instrumento',title:'Y se asocia un instrumento de evaluación',
+ lead:'Uno se comprobará con una prueba escrita y el otro con una prueba oral.',
+ where:'Indicadores de logro › columnas IE y CC',
+ build(tl){
+  const tarjetas=[0,1].map(i=>tarjetaIL(i,140,{con:true}));
+  tl.from(tarjetas.flat(),{opacity:0,duration:.3},.1);
+  const nombres=['Proyecto','Prueba escrita','Observación','Prueba oral','Portfolio'];
+  const chips=nombres.map((n,k)=>box('chip',n,40+k*188,464,170,48,n===IL[0].ie?'a':n===IL[1].ie?'b':'c'));
+  tl.from(chips,{opacity:0,y:'+=30',duration:.4,stagger:.08,ease:'back.out(1.8)'},'+=.1');
+  const elegidos=[chips[1],chips[3]];
+  tl.to(chips.filter(c=>!elegidos.includes(c)),{opacity:.3,duration:.35},'+=.5');
+  elegidos.forEach((c,i)=>{
+    tl.to(c,{x:X[i]+18,y:352,width:W-36,height:68,duration:.8,ease:'power3.inOut'},i?'-=.4':'+=.1');
+  });
+  const llenos=[0,1].map(i=>box('fill',inst(i),X[i]+18,352,W-36,68,IL[i].col,{opacity:0}));
+  tl.to(llenos,{opacity:1,duration:.35},'+=.1').to(elegidos,{opacity:0,duration:.35},'<');
+ }},
+
+{eyebrow:'5 · Pesos',title:'El peso del criterio se reparte',
  lead:'Con pesos 60 y 40 (PIL), el 10 % del criterio queda en un 6 % y un 4 % de la materia.',
  where:'Indicadores de logro › columna PIL',
  build(tl){
-  const cap=box('cap','CE 1.1 · 10 % de la materia',20,180,320,14);
-  const entero=box('seg','10 %',20,202,320,46,'c');
-  tl.from([cap,entero],{opacity:0,duration:.4},.1);
-  const p1=box('seg','',20,202,192,46,'a',{opacity:0}), p2=box('seg','',212,202,128,46,'b',{opacity:0});
+  const entero=box('seg','CE 1.1 · 10 % de la materia',20,140,960,58,'c');
+  tl.from(entero,{opacity:0,duration:.4},.1);
+  const p1=box('seg','',20,140,576,58,'a',{opacity:0}), p2=box('seg','',596,140,384,58,'b',{opacity:0});
   tl.set([p1,p2],{opacity:1},'+=.5').set(entero,{opacity:0});
-  tl.to([p1,p2],{rotation:i=>[-3,3][i],duration:.12,yoyo:true,repeat:3});
   tl.add(()=>{p1.textContent='60';p2.textContent='40';});
-  tl.to(p2,{x:218,width:122,duration:.25}).to(p1,{width:190,duration:.25},'<');
-  const rs=[0,1].map(i=>ilRow(i,20,292+i*92,320,64,`<span class="pill">PIL ${IL[i].pil}</span>`));
-  tl.from(rs,{opacity:0,y:'+=20',duration:.4,stagger:.1},'+=.4');
-  tl.to(p1,{x:20,y:272,width:320,height:14,fontSize:0,duration:.7,ease:'power3.inOut'},'+=.2');
-  tl.to(p2,{x:20,y:364,width:213,height:14,fontSize:0,duration:.7,ease:'power3.inOut'},'<.15');
-  const res=box('result','<small>10 % × 60/100  ·  10 % × 40/100</small><strong>6 % escrita · 4 % oral</strong>',20,490,320,70);
-  tl.from(res,{opacity:0,y:'+=14',duration:.45},'+=.2');
+  tl.to([p1,p2],{rotation:i=>[-1.2,1.2][i],duration:.1,yoyo:true,repeat:5});
+  tl.to(p1,{width:570,duration:.3}).to(p2,{x:610,width:370,duration:.3},'<');
+  const cards=[0,1].map(i=>{
+    const d=IL[i];
+    return box('act',`<b>${d.cod}<small>${d.con} · ${d.ie}</small></b><span class="pill">PIL ${d.pil}</span>`,X[i],262,W,100,d.col);
+  });
+  tl.from(cards,{opacity:0,y:'+=24',duration:.4,stagger:.1},'+=.3');
+  const ps=[path('M305 198 C305 232 255 228 255 262','a'),path('M795 198 C795 232 745 228 745 262','b')];
+  tl.to(ps,draw,'+=.1');
+  const res=[0,1].map(i=>box('result',`<small>10 % × ${IL[i].pil}/100</small><strong>${i?4:6} % de la materia</strong>`,X[i],396,W,100));
+  tl.from(res,{opacity:0,y:'+=20',duration:.45,stagger:.2},'+=.2');
  }},
 
-{eyebrow:'5 · Actividades',title:'Cada fila baja a una actividad',
+{eyebrow:'6 · Actividades',title:'Cada indicador baja al aula en una actividad',
  lead:'El caso más sencillo: una actividad por indicador, con su mismo instrumento.',
  where:'Programación de aula › Situaciones de aprendizaje › Actividades',
  build(tl){
-  const rs=[0,1].map(i=>ilRow(i,20,180+i*160,320,58,`<span class="pill">${IL[i].pil}</span>`));
-  tl.from(rs,{opacity:0,x:'-=30',duration:.4,stagger:.1},.1);
   [0,1].forEach(i=>{
-    const a=ACT[i], y=180+i*160;
-    const copia=ilRow(i,20,y,320,58);
-    const act=box('act',`<b>${a.cod} · ${a.txt}<small>${a.ie}</small></b><span class="pill">${i?'4':'6'} %</span>`,44,y+78,296,58,IL[i].col,{opacity:0});
-    const p=path(`M30 ${y+58} V${y+107} H44`,C[IL[i].col][0]);
-    tl.to(copia,{x:44,y:y+78,width:296,duration:.7,ease:'power3.inOut'},'+=.25');
-    tl.to(p,draw,'<.2');
+    const d=IL[i], a=ACT[i];
+    const il=box('act',`<b>${d.cod}<small>${d.con} · ${d.ie}</small></b><span class="pill">PIL ${d.pil}</span>`,X[i],150,W,100,d.col);
+    const copia=box('piece','',X[i],150,W,100,d.col,{opacity:0});
+    const act=box('act',`<b>${a.cod} · ${a.txt}<small>${d.ie} · evalúa ${d.cod}</small></b><span class="pill">${i?4:6} %</span>`,X[i],346,W,120,d.col,{opacity:0});
+    const p=path(`M${X[i]+W/2} 250 V346`,d.col);
+    tl.from(il,{opacity:0,y:'-=20',duration:.4},.1+i*.1);
+    tl.set(copia,{opacity:.8},1+i*.6);
+    tl.to(p,draw,'<');
+    tl.to(copia,{y:346,height:120,duration:.7,ease:'power3.inOut'},'<');
     tl.to(act,{opacity:1,duration:.3}).to(copia,{opacity:0,duration:.3},'<');
   });
-  const note=box('note','A1 vale un 6 % de la materia y A2 un 4 %.',20,520,320,30);
-  tl.from(note,{opacity:0,duration:.4},'+=.2');
  }},
 
-{eyebrow:'6 · Cuaderno',title:'Las filas se giran: ya son columnas',
+{eyebrow:'7 · Cuaderno',title:'Las filas se giran: ya son columnas',
  lead:'En Additio o iDoceo cada actividad es una columna, con su criterio y su factor.',
  where:'Actividades › 3 · Vista en el cuaderno',
  build(tl){
-  const frame=box('frame','',20,180,320,300,null,{opacity:0});
-  const bars=[0,1].map(i=>box('bar',`<span>${ACT[i].cod} · ${ACT[i].corto}</span><em>CE 1.1 × ${IL[i].pil}</em>`,20,180+i*56,320,46,IL[i].col));
-  tl.from(bars,{opacity:0,y:'-=16',duration:.4,stagger:.12},.1);
-  tl.to(frame,{opacity:1,duration:.35},'+=.8');
-  /* giro: centro de cada columna (x = 192 y 286, y = 330) */
-  tl.to(bars,{rotation:-90,x:i=>[52,146][i],y:293,width:280,height:74,duration:1,ease:'power3.inOut',stagger:.18},'<.1');
-  const nom=[box('gh plain','Alumnado',28,188,112,74,null,{alignItems:'flex-start',paddingLeft:8})]
-    .concat(NOTAS.map((f,r)=>box('gcell',f[0],28,280+r*48,112,40,null,{paddingLeft:8})));
-  tl.from(nom,{opacity:0,x:'-=10',duration:.3,stagger:.06},'-=.3');
-  const cols=[0,1].map(i=>box('colbox','',148+i*94,184,88,292,IL[i].col,{opacity:0}));
-  const heads=[0,1].map(i=>box('gh',`<b>${ACT[i].cod}</b><span>${ACT[i].corto}</span><em>CE 1.1 × ${IL[i].pil}</em>`,151+i*94,188,82,74,IL[i].col,{opacity:0}));
-  tl.to(bars,{opacity:0,duration:.35},'+=.5').to([...cols,...heads],{opacity:1,duration:.35},'<');
+  const frame=box('frame','',20,140,960,372,null,{opacity:0});
+  const bars=[0,1].map(i=>box('bar',`<span>${ACT[i].cod} · ${ACT[i].corto}</span><em>CE 1.1 × ${IL[i].pil}</em>`,20,160+i*92,960,76,IL[i].col));
+  tl.from(bars,{opacity:0,x:'-=60',duration:.45,stagger:.15},.1);
+  tl.to(frame,{opacity:1,duration:.35},'+=.9');
+  /* primero se acortan sobre su columna (si no, al girar tapan el título) y luego
+     giran hasta quedar de pie, centradas en x = 475 y 735, y = 326 */
+  tl.to(bars,{x:i=>[300,560][i],width:350,duration:.6,ease:'power2.inOut',stagger:.15},'<.1');
+  tl.to(bars,{rotation:-90,y:216,height:220,duration:1.1,ease:'power3.inOut',stagger:.2},'+=.15');
+  const nom=[box('gh plain','Alumnado',40,158,300,100)]
+    .concat(NOTAS.map((f,r)=>box('gcell',f[0],40,284+r*70,300,54)));
+  tl.from(nom,{opacity:0,x:'-=14',duration:.3,stagger:.07},'-=.3');
+  const cols=[0,1].map(i=>box('colbox','',365+i*260,151,220,350,IL[i].col,{opacity:0}));
+  const heads=[0,1].map(i=>box('gh',`<b>${ACT[i].cod} · ${ACT[i].corto}</b><span>${IL[i].ie}</span><em>CE 1.1 × ${IL[i].pil}</em>`,371+i*260,158,208,100,IL[i].col,{opacity:0}));
+  tl.to(bars,{opacity:0,duration:.4},'+=.6').to([...cols,...heads],{opacity:1,duration:.4},'<');
   const huecos=[];
-  NOTAS.forEach((f,r)=>[0,1].forEach(i=>huecos.push(box('track','',160+i*94,280+r*48,64,40,null,{background:'#fff'}))));
-  tl.from(huecos,{scale:0,duration:.25,stagger:.05,ease:'back.out(2)'});
-  const note=box('note','El número tras «×» es el factor: se pone una vez en la columna.',30,510,300,40);
+  NOTAS.forEach((f,r)=>[0,1].forEach(i=>huecos.push(box('track','',405+i*260,284+r*70,140,54,null,{background:'#fff'}))));
+  tl.from(huecos,{scale:0,duration:.25,stagger:.06,ease:'back.out(2)'});
+  const note=box('note','El número tras «×» es el factor: se pone una vez en cada columna.',860,230,110,200,null,{fontSize:15});
   tl.from(note,{opacity:0,duration:.4},'+=.1');
  }},
 
-{eyebrow:'7 · Calificar',title:'Tú solo pones las notas',
+{eyebrow:'8 · Calificar',title:'Tú solo pones las notas',
  lead:'Cada columna se califica de 0 a 10 con su instrumento.',
  where:'En Additio o iDoceo',
  build(tl){
   const g=cuaderno(false);
   tl.from(g.els.concat(g.res),{opacity:0,duration:.3},.1);
   NOTAS.forEach((f,r)=>[0,1].forEach(i=>{
-    const n=g.notas[r][i];
-    tl.add(()=>{n.textContent=f[i+1];},.7+r*.45+i*.22);
-    tl.fromTo(n,{scale:2,opacity:0},{scale:1,opacity:1,duration:.35,ease:'back.out(2)',immediateRender:false},.7+r*.45+i*.22);
+    const n=g.notas[r][i], t=.7+r*.45+i*.22;
+    tl.add(()=>{n.textContent=f[i+1];},t);
+    tl.fromTo(n,{scale:2,opacity:0},{scale:1,opacity:1,duration:.35,ease:'back.out(2)',immediateRender:false},t);
   }));
-  const note=box('note','Fíjate en Bruno y Carla: tienen las mismas notas, cambiadas de columna.',30,420,300,40);
+  const note=box('note','Fíjate en Bruno y Carla: tienen las mismas notas, cambiadas de columna.',20,420,960,30);
   tl.from(note,{opacity:0,duration:.4},'+=.3');
  }},
 
-{eyebrow:'8 · La nota',title:'El criterio se calcula solo',
+{eyebrow:'9 · La nota',title:'El criterio se calcula solo',
  lead:'Es la media ponderada por los factores. Esa nota cuenta un 10 % en la materia.',
  where:'Se supone un cuaderno que promedia las columnas por su factor',
  build(tl){
   const g=cuaderno(true);
-  const hl=box('hl','',24,260,312,40,null,{opacity:0});
+  const hl=box('hl','',30,240,940,42,null,{opacity:0});
   stage.insertBefore(hl,g.els[1]);
   tl.to(hl,{opacity:1,duration:.3},.3);
-  const form=box('result','<small>Ana: 6 × 0,60 + 8 × 0,40</small><strong>CE 1.1 = <span class="v">0,0</span></strong>',20,412,320,64);
+  const form=box('result','<small>Ana: 6 × 0,60 + 8 × 0,40</small><strong>CE 1.1 = <span class="v">0,0</span></strong>',20,396,420,120);
   tl.from(form,{opacity:0,y:'+=14',duration:.4},'<.1');
   [0,1].forEach(i=>{
-    const dot=box('mark','',CX[i+1]+29,274,12,12,IL[i].col,{opacity:0});
+    const dot=box('mark','',CX[i+1]+CW[i+1]/2-8,253,16,16,IL[i].col,{opacity:0});
     tl.set(dot,{opacity:1},i?'<.12':'+=.1');
-    tl.to(dot,{x:174,y:446,duration:.7,ease:'power2.in'},'<');
+    tl.to(dot,{x:230,y:450,duration:.7,ease:'power2.in'},'<');
     tl.to(dot,{scale:2.5,opacity:0,duration:.25},'>');
   });
   counter(form.querySelector('.v'),6.8,tl,'-=.2');
-  const finales=[6.8,7.0,6.0];
-  finales.forEach((v,r)=>{
+  [6.8,7.0,6.0].forEach((v,r)=>{
     tl.add(()=>{g.res[r].textContent=fmt(v,1);},r?'+=.25':'>');
     tl.fromTo(g.res[r],{scale:1},{scale:1.2,duration:.15,yoyo:true,repeat:1,immediateRender:false});
   });
   const bins=[['CE 1.1','6,8','nota de Ana','c'],['PESA','10 %','de la materia','d'],['APORTA','0,68','de 10 puntos','a']]
-    .map((b,i)=>box('bin',`<b>${b[0]}</b><strong>${b[1]}</strong><small>${b[2]}</small>`,20+i*110,492,100,86,b[3]));
+    .map((b,i)=>box('bin',`<b>${b[0]}</b><strong>${b[1]}</strong><small>${b[2]}</small>`,460+i*176,396,168,120,b[3]));
   tl.from(bins,{opacity:0,y:'+=16',duration:.4,stagger:.2},'+=.2');
  }},
 
 {eyebrow:'Resumen',title:'El recorrido completo',
  lead:'Cada paso sale del anterior: si cambias un peso, cambia la nota.',
- where:'',
  build(tl){
-  const L=[['CRITERIO','CE 1.1 · 10 % de la materia','c'],['INDICADORES','2 filas con instrumento, contenidos y peso','d'],['ACTIVIDADES','A1 examen · A2 exposición','a'],['CUADERNO','2 columnas: × 60 y × 40','b'],['NOTA','media ponderada del criterio','c']];
+  const L=[['CRITERIO','CE 1.1','10 % de la materia','c'],['INDICADORES','2','contenidos, instrumento y peso','d'],['ACTIVIDADES','A1 · A2','examen y exposición','a'],['CUADERNO','× 60 · × 40','dos columnas','b'],['NOTA','6,8','media ponderada','c']];
   L.forEach((l,i)=>{
-    const y=164+i*72;
-    const r=box('row',`<span class="txt"><span class="code">${l[0]}</span><small style="font:500 12px/1.3 var(--f-body);color:var(--ink);margin-top:6px">${l[1]}</small></span>`,20,y,320,56,l[2]);
-    tl.from(r,{opacity:0,x:i%2?'+=50':'-=50',duration:.45,ease:'power3.out'},.15+i*.35);
-    if(i<4){const p=path(`M44 ${y+56} V${y+72}`,C[L[i+1][2]][0]);tl.to(p,draw,.45+i*.35);}
+    const x=20+i*196;
+    const f=box('bin',`<b>${l[0]}</b><strong style="font-size:24px">${l[1]}</strong><small style="padding:0 10px">${l[2]}</small>`,x,210,176,170,l[3]);
+    tl.from(f,{opacity:0,y:'+=40',duration:.45,ease:'power3.out'},.15+i*.35);
+    if(i<4){const p=path(`M${x+178} 295 H${x+194}`,L[i+1][3]);tl.to(p,draw,.45+i*.35);}
   });
-  const again=box('btn','Volver a empezar',90,556,180,44);
+  const again=box('btn','Volver a empezar',390,440,220,52);
   again.dataset.action='restart';
   tl.from(again,{opacity:0,y:'+=10',duration:.4},'+=.2');
  }}
-];
-
-/* ---------- Navegación ---------- */
-let cur=-1, tl=null;
-const dots=document.getElementById('dots');
-const head=['eyebrow','title','lead','where'].map(id=>document.getElementById(id));
-
-function go(i){
-  i=Math.max(0,Math.min(scenes.length-1,i));
-  if(tl)tl.kill();
-  gsap.killTweensOf(stage.querySelectorAll('.n'));
-  stage.querySelectorAll('.n').forEach(n=>n.remove());svg.innerHTML='';
-  cur=i;const s=scenes[i];
-  head[0].textContent=s.eyebrow;head[1].textContent=s.title;head[2].textContent=s.lead;
-  head[3].textContent=s.where;
-  [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));
-  document.getElementById('prev').disabled=i===0;
-  document.getElementById('next').disabled=false;
-  tl=gsap.timeline({onComplete:()=>{document.getElementById('next').disabled=i===scenes.length-1;}});
-  tl.fromTo(head.slice(0,3),{opacity:0,y:8},{opacity:1,y:0,duration:.4,stagger:.06},0);
-  s.build(tl);
-  if(reduce)tl.progress(1);
-}
-/* Primer toque: termina la animación en marcha. Segundo: escena siguiente. */
-function next(){ if(tl&&tl.progress()<1){tl.progress(1);return;} go(cur+1); }
-function prev(){ go(cur-1); }
-
-if(window.gsap){
-  scenes.forEach((s,i)=>{const d=document.createElement('i');d.title=s.title;d.onclick=()=>go(i);dots.appendChild(d);});
-  document.getElementById('next').addEventListener('click',next);
-  document.getElementById('prev').addEventListener('click',prev);
-  addEventListener('keydown',e=>{
-    if(e.target.closest('button')&&e.key===' ')return;
-    if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}
-    if(e.key==='ArrowLeft')prev();
-  });
-  let sx=0,sy=0;
-  vp.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
-  vp.addEventListener('pointerup',e=>{
-    const dx=e.clientX-sx, dy=e.clientY-sy;
-    if(e.target.closest('[data-action="restart"]')){go(0);return;}
-    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){dx<0?next():prev();return;}
-    if(Math.abs(dx)<10&&Math.abs(dy)<10){const r=stage.getBoundingClientRect();(e.clientX-r.left)<r.width*.28?prev():next();}
-  });
-  fit();
-  go(0);
-}
+]);
 </script>
 </body>
 </html>
