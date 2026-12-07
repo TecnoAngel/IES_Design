@@ -37,7 +37,8 @@ o `run_app.bat` (usa el python del `.venv` y el puerto 8502).
 
 1. En la barra de arriba, **Abrir proyecto** (sube tu `.sqlite`) o **Nuevo
    proyecto** (elige etapa, curso y materia y pulsa *Crear*).
-2. Edita en las páginas de la barra lateral.
+2. Edita en las páginas de la barra lateral (sus grupos se pliegan). La guía de
+   uso está en la propia app, en **Ayuda › Documentación** (textos en `docs/`).
 3. Pulsa **Guardar proyecto**: se guarda con un prefijo `AAAAMMDD_HHMM_` en el
    nombre. Dentro del archivo queda también la fecha y la hora del guardado.
 

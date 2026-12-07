@@ -148,19 +148,26 @@ st.markdown(
         font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: #556170;
     }
     .side-brand .t { font-size: 1.35rem; font-weight: 700; line-height: 1.15; color: var(--c-azul); }
-    /* Menú lateral: grupos numerados (.nav-grupo) y, dentro, una entrada por
-       página (botones dentro del contenedor «menu»; la activa es la primaria). */
+    /* Menú lateral: grupos numerados y plegables (st-key-navg_N) y, dentro, una
+       entrada por página (botones del contenedor «menu»; la activa es la primaria). */
     .st-key-menu { gap: 0.15rem !important; }
     .st-key-menu [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
-    .nav-grupo {
-        display: flex; align-items: center; gap: 0.5rem; margin: 0.9rem 0 0.2rem 0;
-        font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
-        letter-spacing: 0.07em; color: #556170;
+    [class*="st-key-navg_"] { margin-top: 0.7rem; }
+    .st-key-menu [class*="st-key-navg_"] button {
+        width: 100% !important; justify-content: flex-start; gap: 0.5rem;
+        min-height: 1.9rem; padding: 0.2rem 0; border: none; background: transparent !important;
+        color: #556170 !important;
     }
-    .nav-grupo .n {
+    .st-key-menu [class*="st-key-navg_"] button:hover { color: var(--c-azul) !important; }
+    .st-key-menu [class*="st-key-navg_"] button p {
+        font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+        text-align: left;
+    }
+    /* número del grupo (el texto de cada uno se pone al pintar el menú) */
+    .st-key-menu [class*="st-key-navg_"] button::before {
         flex: none; width: 1.3rem; height: 1.3rem; border-radius: 3px;
         display: inline-flex; align-items: center; justify-content: center;
-        background: var(--c-azul); color: #fff; font-size: 0.74rem; letter-spacing: 0;
+        background: var(--c-azul); color: #fff; font-size: 0.74rem; font-weight: 700;
     }
     .st-key-menu [data-testid="stButton"] button[kind="primary"],
     .st-key-menu [data-testid="stButton"] button[kind="secondary"] {
@@ -454,6 +461,9 @@ NAV = [
         ("doc_aula", "Programación de aula"),
         ("doc_otros", "Otros informes"),
     ]),
+    ("Ayuda", [
+        ("ayuda_doc", "Documentación"),
+    ]),
 ]
 # Páginas del menú anterior (una sesión abierta antes de un despliegue).
 _PAG_ANTES = {"Programación de aula": "aula_datos", "Información a familias": "doc_otros"}
@@ -467,6 +477,10 @@ def _ir_a(pagina: str) -> None:
     st.session_state.active_page = pagina
 
 
+def _plegar_grupo(grupo: str) -> None:
+    st.session_state.nav_plegados = st.session_state.get("nav_plegados", set()) ^ {grupo}
+
+
 with st.sidebar:
     st.markdown(
         '<div class="side-brand"><div class="k">Programación didáctica</div>'
@@ -474,11 +488,21 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     with st.container(key="menu"):
+        # Cada grupo se pliega pulsando su título (solo se recuerda en la sesión).
+        _plegados = st.session_state.get("nav_plegados", set())
+        st.html("<style>" + "".join(
+            f'.st-key-menu .st-key-navg_{i} button::before {{ content: "{i + 1}"; }}'
+            for i in range(len(NAV))
+        ) + "</style>")
         for _gi, (_grupo, _items) in enumerate(NAV):
-            st.markdown(
-                f'<div class="nav-grupo"><span class="n">{_gi + 1}</span>{_grupo}</div>',
-                unsafe_allow_html=True,
+            _abierto = _grupo not in _plegados
+            st.button(
+                _grupo, key=f"navg_{_gi}", type="tertiary", use_container_width=True,
+                icon=":material/expand_more:" if _abierto else ":material/chevron_right:",
+                icon_position="right", on_click=_plegar_grupo, args=(_grupo,),
             )
+            if not _abierto:
+                continue
             for _ii, (_pid, _etq) in enumerate(_items):
                 st.button(
                     _etq, key=f"nav_{_gi}_{_ii}", use_container_width=True,
@@ -2946,3 +2970,9 @@ elif page == "doc_didactica":
             )
         else:
             st.success("Todos los textos de Redacción están rellenos.")
+
+# PÁGINA: AYUDA › DOCUMENTACIÓN (no necesita proyecto). Los textos están en docs/.
+elif page == "ayuda_doc":
+    from ui import ayuda as ui_ayuda
+
+    ui_ayuda.pintar()
