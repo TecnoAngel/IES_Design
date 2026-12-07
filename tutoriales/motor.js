@@ -9,7 +9,8 @@
 const ANCHO=1000, ALTO=560;
 const NS='http://www.w3.org/2000/svg';
 /* [color fuerte, color suave] */
-const COLORES={a:['#0E8C7F','#DDF2EF'],b:['#C77A0A','#FBEBD2'],c:['#7B4CC9','#ECE3FA'],d:['#C23E64','#F9E0E7']};
+const COLORES={a:['#0E8C7F','#DDF2EF'],b:['#C77A0A','#FBEBD2'],c:['#7B4CC9','#ECE3FA'],d:['#C23E64','#F9E0E7'],
+  e:['#2F5BD3','#E0E8FB'],f:['#3E8E41','#E3F2E3'],g:['#56657A','#E6EAF0']};
 const fmt=(v,dec)=>v.toFixed(dec).replace('.',',');
 const draw={strokeDashoffset:0,duration:.45,ease:'power2.inOut'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
