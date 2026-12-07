@@ -30,8 +30,7 @@ def _favicon():
         return None
 
 
-st.set_page_config(page_title="IES Diseño", page_icon=_favicon(), layout="wide",
-                   initial_sidebar_state="collapsed")
+st.set_page_config(page_title="IES Diseño", page_icon=_favicon(), layout="wide")
 
 # Aviso claro si se ha lanzado con el entorno equivocado (p. ej. el venv de otro
 # proyecto que VSCode dejó activo): faltarían dependencias.
@@ -490,8 +489,9 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     with st.container(key="menu"):
-        # Cada grupo se pliega pulsando su título (solo se recuerda en la sesión).
-        _plegados = st.session_state.get("nav_plegados", set())
+        # Cada grupo se pliega pulsando su título. Al entrar están todos plegados;
+        # lo que se abra solo se recuerda en la sesión.
+        _plegados = st.session_state.setdefault("nav_plegados", {g for g, _ in NAV})
         st.html("<style>" + "".join(
             f'.st-key-menu .st-key-navg_{i} button::before {{ content: "{i + 1}"; }}'
             for i in range(len(NAV))
