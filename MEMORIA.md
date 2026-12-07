@@ -260,6 +260,26 @@ Todo en **blanco y negro** (petición del usuario): títulos en negro, cabeceras
 - Migrar las programaciones Excel antiguas que queden (las 5 de `ejemplos/Ejemplos programaciones` ya están en `.sqlite`, 2026-11-05).
 - Familias: peso de las competencias clave a partir de los DO — aplazado por decisión del usuario (ahora es viable con `criterio_descriptores`).
 - Familias: quizá textos por defecto del centro para redondeo/promoción.
+- Ejecutable: no pedido todavía; ver §11 cuando se pida.
+
+## 11. Si algún día se pide un ejecutable (analizado el 2026-12-07, sin probar nada)
+
+No hay nada preparado en el repo (ni `.spec` ni lanzador) ni elegida la herramienta.
+
+**Arranque.** Una app de Streamlit no se empaqueta apuntando a `app.py`: hace falta un lanzador `.py` que arranque Streamlit con la ruta de `app.py` (puerto fijo, abrir el navegador, sin recarga de código).
+
+**Archivos que hay que declarar como datos** (la herramienta no los detecta; las rutas salen de `__file__`, así que deben quedar en la misma disposición que en el repo):
+`app.py`, `ui/`, `tools/` (`app.py` va como dato y sus imports, algunos dentro de un `elif`, no se rastrean solos), `tutoriales/` (casos + `motor.css` / `motor.js`), `docs/`, `templates/`, `.streamlit/config.toml` (sin él sale otro tema) y `curriculo.db`.
+
+**Dependencias** (`requirements.txt`): habrá que comprobar que entran los archivos estáticos y metadatos de `streamlit` y `st_aggrid` (la rejilla es un componente web) y los de `docxtpl`, `docxcompose`, `matplotlib` y `scipy`.
+
+**Sin internet:**
+- **Tutorial: no funciona.** GSAP se carga de cdnjs y sin él el escenario queda en blanco, sin aviso. Arreglo previsto: guardar `gsap.min.js` en `tutoriales/` y que `ui/tutorial._montar` lo incruste como el motor (revisar antes su licencia: el repo es público). Poner además un aviso en `motor.js` si falta `gsap`.
+- Letras del tutorial (Google Fonts): caen a las del sistema, sin problema.
+- Currículo: usa la caché de `%LOCALAPPDATA%\IES_Diseno\` o la copia empaquetada (que envejece con el ejecutable).
+- Calculadora de sesiones: el calendario de la Junta se descarga de internet.
+
+**Probar en un equipo sin Python y sin red:** abrir y crear proyecto, rejillas, «Guardar proyecto», los tres Word, gráficas, Ayuda (Tutorial y Documentación).
 
 ---
 
