@@ -305,6 +305,7 @@ st.markdown(
        Grises con contraste ≥ 4,5:1 sobre blanco; el estado nunca va solo por
        color (siempre con texto). */
     .panel-card { margin-bottom: 0.9rem; }
+    .panel-card h3 { margin: 0 !important; padding: 0 !important; }
     .pa-sec {
         display: flex; align-items: baseline; gap: 0.5rem;
         font-size: 1.1rem; font-weight: 700; color: var(--c-tinta);
@@ -351,8 +352,11 @@ st.markdown(
     }
     [data-testid="stButton"] button[kind="primary"] p, [data-testid="stButton"] button[kind="secondary"] p,
     [data-testid="stDownloadButton"] button p { font-size: 0.92rem; font-weight: 600; }
-    /* Botones «Generar…»: centrados en altura con su cargador de plantilla. */
-    .st-key-pa_gen, .st-key-fam_gen { margin-bottom: 1rem; }
+    /* Barra de generar documentos (ui/generar.py): todo a la misma altura. */
+    [class*="st-key-gen_"] { margin-bottom: 0.4rem; }
+    [class*="st-key-gen_"] button { min-height: 2.25rem !important; height: 2.25rem; }
+    [class*="st-key-gen_"] [data-testid="stPopover"] button p { font-size: 0.92rem; font-weight: 600; }
+    [class*="st-key-gen_"] [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
     /* Vista en el cuaderno (iDoceo / Additio): columnas pastel por actividad.
        La tabla mide lo que ocupan sus columnas (no se estira a todo el ancho). */
     .cuad-wrap {
@@ -519,6 +523,7 @@ page = st.session_state.active_page
 #    docente (.sqlite): barra global para abrir / crear / guardar desde
 #    cualquier página. La descarga se rellena luego (dl_box), cuando la página
 #    activa ya ha recogido los cambios.
+from ui import generar as ui_generar
 from tools import curriculo as cur
 from tools import categorias as categorias_def
 from tools import redaccion as red_def
@@ -2506,30 +2511,17 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
             return _ETIQ.get(k) or k.replace("_", " ").strip().capitalize()
 
         if page == "doc_aula":
-            # ── Generar programación de aula
-            gc1, gc2 = st.columns([2.2, 1.6], vertical_alignment="bottom")
-            _tpl = gc1.file_uploader("Plantilla Word (opcional)", type=["docx"], key="pa_tpl")
-            if gc2.button("Generar programación de aula", use_container_width=True, type="primary", key="pa_gen"):
+            def _word_aula(_tpl):  # la plantilla la lee _generar_docx de la sesión
                 from tools.consistencia import revisar
 
                 _iss = revisar(*_estado_coherencia())
                 if _iss:
                     _dlg_coherencia(_iss, contexto="generar")
-                else:
-                    try:
-                        ss.pa_docx = _generar_docx()
-                        ss.pa_gen_msg = ""
-                    except Exception as exc:
-                        ss.pa_gen_msg = f"No se ha podido generar: {exc}"
-                        ss.pop("pa_docx", None)
-            if ss.get("pa_gen_msg"):
-                st.error(ss.pa_gen_msg)
-            if ss.get("pa_docx"):
-                st.download_button(
-                    "Descargar programación (Word)", data=ss.pa_docx,
-                    file_name="programacion_aula.docx",
-                    mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                )
+                    return None
+                return _generar_docx()
+
+            ui_generar.barra("pa", plantilla="programacion_aula_template.docx",
+                             archivo="programacion_aula.docx", generar=_word_aula)
 
         # Datos generales va solo en su página; Situaciones de aprendizaje, en
         # dos pestañas. (`_Zona` = apartado sin pestaña; ver su definición.)
@@ -2684,44 +2676,25 @@ elif page == "doc_otros":
             ss.pop("prog_out", None)
             ss.pop("fam_docx", None)
 
-        # ── Generar documento
-        fg1, fg2 = st.columns([2.2, 1.6], vertical_alignment="bottom")
-        _fam_tpl = fg1.file_uploader("Plantilla Word (opcional)", type=["docx"], key="fam_tpl")
-        if fg2.button("Generar documento para familias", use_container_width=True,
-                      type="primary", key="fam_gen"):
-            try:
-                ss.fam_docx = generar_docx(
-                    datos_generales=dict(ss.get("pa_datos", {})),
-                    calculo=_calc,
-                    campos=ss.fam_campos,
-                    competencias=_comp_txt,
-                    template_source=_fam_tpl,
-                )
-                ss.fam_msg = ""
-            except Exception as exc:
-                ss.fam_msg = f"No se ha podido generar: {exc}"
-                ss.pop("fam_docx", None)
-        if ss.get("fam_msg"):
-            st.error(ss.fam_msg)
-        if ss.get("fam_docx"):
-            _dg = ss.get("pa_datos", {})
-            _nom = "_".join(
-                re.sub(r"[^\w]+", "", str(_dg.get(k, "")))
-                for k in ("materia", "curso", "grupo") if _dg.get(k)
-            )
-            fg2.download_button(
-                "Descargar documento (Word)", data=ss.fam_docx,
-                file_name=f"informacion_familias_{_nom or 'materia'}.docx",
-                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                use_container_width=True,
-            )
+        _dg = ss.get("pa_datos", {})
+        _nom = "_".join(
+            re.sub(r"[^\w]+", "", str(_dg.get(k, "")))
+            for k in ("materia", "curso", "grupo") if _dg.get(k)
+        )
+        ui_generar.barra(
+            "fam", plantilla="informacion_familias_template.docx",
+            archivo=f"informacion_familias_{_nom or 'materia'}.docx",
+            generar=lambda tpl: generar_docx(
+                datos_generales=dict(_dg), calculo=_calc, campos=ss.fam_campos,
+                competencias=_comp_txt, template_source=tpl,
+            ),
+        )
 
         _faltan = campos_vacios(ss.fam_campos, _comp_txt, _nums)
         if _faltan:
-            st.warning(
-                "Faltan por rellenar (en el documento saldrán como «pendiente de "
-                "completar»):\n\n- " + "\n- ".join(_faltan)
-            )
+            with st.expander(f"{len(_faltan)} campos sin rellenar (saldrán como «pendiente de completar»)",
+                             icon=":material/warning:"):
+                st.markdown("\n".join(f"- {x}" for x in _faltan))
 
         _tab_comp, _tab_cal, _tab_aten, _tab_prev = _pestanas(
             "tabs_familias",
@@ -2805,11 +2778,7 @@ elif page == "doc_otros":
 # lleva cada capítulo, en tools/redaccion.py.
 elif page == "Redacción":
     st.markdown(
-        '<div class="panel-card"><h3>Redacción de la programación didáctica</h3>'
-        "<p>Un capítulo por pestaña, según la guía de la Junta de Castilla y León. Los textos "
-        "vienen con una propuesta que puedes cambiar; las tablas y gráficas marcadas como "
-        "automáticas salen de «Diseño de la programación» y solo eliges si aparecen. El "
-        "documento se genera en «Generación de documentos».</p></div>",
+        '<div class="panel-card"><h3>Redacción de la programación didáctica</h3></div>',
         unsafe_allow_html=True,
     )
     if not _hay_proyecto():
@@ -2825,49 +2794,24 @@ elif page == "Redacción":
 # PÁGINA: GENERACIÓN DE DOCUMENTOS › PROGRAMACIÓN DIDÁCTICA
 elif page == "doc_didactica":
     st.markdown(
-        '<div class="panel-card"><h3>Generar la programación didáctica</h3>'
-        "<p>Documento Word con la plantilla por defecto o con una tuya. Su contenido se "
-        "escribe en «Programación didáctica › Redacción» y las tablas y gráficas salen de "
-        "«Diseño de la programación».</p></div>",
+        '<div class="panel-card"><h3>Generar la programación didáctica</h3></div>',
         unsafe_allow_html=True,
     )
     if not _hay_proyecto():
         st.info("Abre un proyecto o crea uno nuevo en la barra de arriba para empezar.")
     else:
         from tools.programacion_didactica import generar_docx as _generar_pd
-        from tools.programacion_didactica import plantilla_por_defecto
 
         ss = st.session_state
-        dg1, dg2 = st.columns([2.2, 1.6], vertical_alignment="bottom")
-        _pd_tpl = dg1.file_uploader("Plantilla Word (opcional)", type=["docx"], key="pd_tpl")
-        if dg2.button("Generar programación didáctica", use_container_width=True,
-                      type="primary", key="pd_gen"):
-            try:
-                ss.pd_docx = _generar_pd(
-                    materia=ss.proy_materia, redaccion=ss.red, datos=_datos_redaccion(),
-                    template_source=_pd_tpl,
-                )
-                ss.pd_msg = ""
-            except Exception as exc:
-                ss.pd_msg = f"No se ha podido generar: {exc}"
-                ss.pop("pd_docx", None)
-        if ss.get("pd_msg"):
-            st.error(ss.pd_msg)
         _m = ss.proy_materia
         _nom = re.sub(r"[^\w]+", "_", f"{_m['nombre']}_{_m['curso']}").strip("_")
-        db1, db2, _db3 = st.columns([1.5, 1.5, 3])
-        if ss.get("pd_docx"):
-            db1.download_button(
-                "Descargar programación (Word)", data=ss.pd_docx,
-                file_name=f"programacion_didactica_{_nom}.docx",
-                mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                key="pd_dl",
-            )
-        db2.download_button(
-            "Descargar la plantilla por defecto", data=plantilla_por_defecto(),
-            file_name="programacion_didactica_template.docx",
-            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            key="pd_tpl_dl",
+        ui_generar.barra(
+            "pd", plantilla="programacion_didactica_template.docx",
+            archivo=f"programacion_didactica_{_nom}.docx",
+            generar=lambda tpl: _generar_pd(
+                materia=ss.proy_materia, redaccion=ss.red, datos=_datos_redaccion(),
+                template_source=tpl,
+            ),
         )
 
         _pend = red_def.pendientes(ss.red, red_def.etapa_app(_m))
@@ -2875,12 +2819,9 @@ elif page == "doc_didactica":
             _por_cap: dict[str, list[str]] = {}
             for _cap_n, _etq in _pend:
                 _por_cap.setdefault(_cap_n, []).append(_etq)
-            st.warning(
-                "Textos sin rellenar en Redacción (no saldrán en el documento):\n\n"
-                + "\n".join(f"- **{c}**: {', '.join(e)}" for c, e in _por_cap.items())
-            )
-        else:
-            st.success("Todos los textos de Redacción están rellenos.")
+            with st.expander(f"{len(_pend)} textos sin rellenar en Redacción (no saldrán en el documento)",
+                             icon=":material/warning:"):
+                st.markdown("\n".join(f"- **{c}**: {', '.join(e)}" for c, e in _por_cap.items()))
 
 # PÁGINA: AYUDA › TUTORIAL (no necesita proyecto). Las animaciones, en tutoriales/.
 elif page == "ayuda_tutorial":
