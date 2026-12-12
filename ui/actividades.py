@@ -4,10 +4,10 @@ Todo lo que se ve en la pestaña está en este archivo, en el orden en que
 aparece en pantalla:
 
     pintar()               ← lo llama app.py con la SA elegida en el selector
-      ├─ _cuadro_actividades()   Cuadro 1: una fila por actividad
-      ├─ _cuadro_pesos()         Cuadro 2: una fila por indicador y actividad
+      ├─ _cuadro_actividades()   Pestaña «Actividades»: una fila por actividad
+      ├─ _contenido_pesos()      Pestaña «Pesos»: una fila por indicador y actividad
       │                          (filtrable por instrumento)
-      └─ _cuadro_cuaderno()      Cuadro 3: vista en el cuaderno (iDoceo / Additio)
+      └─ _cuadro_cuaderno()      Pestaña «Vista en el cuaderno» (iDoceo / Additio)
 
 Los cálculos (%, factores…) no están aquí sino en
 ``tools/programacion_aula_editor.py``.
@@ -32,7 +32,6 @@ from html import escape
 
 import streamlit as st
 
-from ui.plegable import plegable
 from tools.programacion_aula_editor import (
     codigos,
     enlaces_por_il,
@@ -78,7 +77,7 @@ CALIFICACION = {
 # Estilos propios de esta pestaña (las etiquetas .pa-tag y la tabla .cuad del
 # cuaderno están en el CSS general de app.py). Streamlit pone a cada
 # st.container(key="x") la clase «st-key-x»: así se da color a cuadros y filas.
-#   actbox_N   cada uno de los tres cuadros      actcab_N   fila de títulos de columna
+#   actbox_N   contenido de cada pestaña         actcab_N   fila de títulos de columna
 #   actfila_ID fila de una actividad (cuadro 1)  actpie_1   fila de totales
 #   actil_N    bloque de un indicador (cuadro 2) actpeso_ID_N  fila de una actividad en él
 CSS = """
@@ -87,15 +86,9 @@ CSS = """
    nuestras celdas eso descuadra las filas: se anula dentro de los cuadros. */
 [class*="st-key-actbox_"] [data-testid="stMarkdownContainer"] { margin-bottom: 0 !important; }
 
-/* Los tres cuadros: planos, con el borde de Streamlit, y título con su número.
-   «gap» es la separación entre las filas del cuadro. */
-[class*="st-key-actbox_"] { border-radius: 0 !important; background: #fff; gap: 0.4rem !important;
-                            box-shadow: none !important; }
+/* El contenido de cada pestaña; «gap» es la separación entre sus filas. */
+[class*="st-key-actbox_"] { gap: 0.4rem !important; }
 [class*="st-key-actil_"] { gap: 0.3rem !important; }
-.act-titulo { display: flex; align-items: center; gap: 0.6rem; }
-.act-n    { flex: none; width: 1.6rem; height: 1.6rem; border-radius: 3px; background: #0F5CA8; color: #fff;
-            font-weight: 700; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; }
-.act-t    { font-size: 1.12rem; font-weight: 700; color: #0A3D73; line-height: 1.2; }
 .act-sub  { font-size: 0.85rem; color: #556170; margin: 0 0 0.2rem 2.2rem; line-height: 1.4; }
 
 /* Fila de títulos de columna, filas y totales: mismo margen para que todo quede en columna */
@@ -160,14 +153,22 @@ details:not([open]) > .act-il-cab .act-il-txt { overflow: hidden; text-overflow:
 [class*="st-key-paact_ils_"] [data-tag] * { color: #17212E !important; }
 /* Cuadritos AE / CC: dentro de la etiqueta van con ::before (su texto y color
    los pone _css_marcas); sueltos, con la clase .act-marca. */
-[class*="st-key-paact_ils_"] [data-tag]::before, [class*="st-key-paact_ils_"] [data-tag] > span::before,
+[class*="st-key-paact_ils_"] [data-tag]::before, [class*="st-key-paact_ils_"] [data-tag]::after,
 .act-marca {
     display: inline-block; flex: none; align-self: center; min-width: 2.1rem; text-align: center;
-    border-radius: 3px; padding: 0 0.25rem; margin-right: 0.3rem;
+    border-radius: 3px; padding: 0 0.25rem;
     font-size: 0.7rem; font-weight: 700; line-height: 1.25rem; }
-[class*="st-key-paact_ils_"] [data-tag]::before { margin: 0 0 0 0.2rem; }
-.act-leyenda { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.8rem; color: #2B3745;
-               margin: 0 0 0.2rem 0; }
+/* Los dos cuadritos son hermanos del texto (antes de él, con order) para que
+   queden a la misma altura; 4px de hueco, como por arriba y por abajo. */
+[class*="st-key-paact_ils_"] [data-testid="stMultiSelect"] [role="group"] span[data-tag] {
+    padding-left: 4px !important; align-items: center; }
+[class*="st-key-paact_ils_"] [data-tag]::before { order: -2; margin-right: 4px; }
+[class*="st-key-paact_ils_"] [data-tag]::after { order: -1; margin-right: 6px; }
+.act-marca { margin-right: 0.3rem; }
+/* Leyenda: al pie del cuadro 1, pequeña y en gris */
+.act-leyenda { display: flex; flex-wrap: wrap; gap: 0.15rem 0.8rem; font-size: 0.72rem; color: #6B7685;
+               padding: 0.2rem 0.7rem 0; }
+.act-leyenda .act-marca { min-width: 1.6rem; font-size: 0.62rem; line-height: 0.95rem; margin-right: 0.2rem; }
 </style>
 """
 
@@ -202,12 +203,6 @@ def _cabecera(n: int, anchos: list[float], titulos: list[str], desde_num: int) -
             _celda(col, titulo, "act-cab act-num" if i >= desde_num else "act-cab")
 
 
-def _titulo(n: int, texto: str) -> str:
-    """Título de un cuadro: número en un círculo y título."""
-    return (f'<div class="act-titulo" role="heading" aria-level="3"><span class="act-n">{n}</span>'
-            f'<span class="act-t">{escape(texto)}</span></div>')
-
-
 def _marca(catalogo: dict, valor) -> tuple[str, str, str, str]:
     """(letras, nombre, fondo, letra) del cuadrito de un AE o un CC."""
     valor = str(valor or "")
@@ -229,7 +224,7 @@ def _css_marcas(aid: int, elegidos: list[str], il_info: dict) -> str:
     for n, il in enumerate(elegidos, 1):
         tag = f".st-key-paact_ils_{aid} span[data-tag]:nth-of-type({n})"
         for sel, catalogo, campo in ((f"{tag}::before", AGENTES, "AE"),
-                                     (f"{tag} > span:first-of-type::before", CALIFICACION, "CC")):
+                                     (f"{tag}::after", CALIFICACION, "CC")):
             letras, _nombre, fondo, tinta = _marca(catalogo, il_info.get(il, {}).get(campo))
             letras = letras.replace("\\", "").replace('"', "")
             reglas.append(f'{sel} {{ content: "{letras}"; background: {fondo}; color: {tinta} !important; }}')
@@ -237,12 +232,9 @@ def _css_marcas(aid: int, elegidos: list[str], il_info: dict) -> str:
 
 
 def _leyenda() -> str:
-    def grupo(titulo, catalogo):
-        return f"<span><b>{titulo}:</b> " + " ".join(
-            f"{_cuadrito(catalogo, v)}{escape(m[1])}&nbsp;" for v, m in catalogo.items()) + "</span>"
-
-    return ('<div class="act-leyenda">' + grupo("Agente", AGENTES)
-            + grupo("Calificación", CALIFICACION) + "</div>")
+    return '<div class="act-leyenda">' + "".join(
+        f"<span>{_cuadrito(catalogo, v)}{escape(m[1])}</span>"
+        for catalogo in (AGENTES, CALIFICACION) for v, m in catalogo.items()) + "</div>"
 
 
 def _instrumentos_sa(d: dict) -> list[str]:
@@ -377,15 +369,25 @@ def pintar(sa, il_rows: list[dict], ce_p: dict[str, float]) -> None:
         for aid, (_fondo, suave, franja, _tinta) in d["tono"].items()
     ) + "</style>")
 
-    with st.container(border=True, key="actbox_1"):
-        with plegable("act_1", _titulo(1, "Actividades"), caja=False):
-            _cuadro_actividades(d)
-    if acts_sa:  # sin actividades no hay nada que repartir ni que ver en el cuaderno
-        with st.container(border=True, key="actbox_2"):
-            _cuadro_pesos(d)
-        with st.container(border=True, key="actbox_3"):
-            with plegable("act_3", _titulo(3, "Vista en el cuaderno"), caja=False):
-                _cuadro_cuaderno(d)
+    # La pestaña abierta se recuerda (mismo patrón que _pestanas de app.py)
+    titulos = ["Actividades", "Peso de cada actividad en su indicador", "Vista en el cuaderno"]
+    ultima = ss.get("_last_tabs_act")
+    t_act, t_pesos, t_cuad = st.tabs(
+        titulos, key="tabs_act", default=ultima if ultima in titulos else None,
+        on_change=_recordar_pestana,
+    )
+    with t_act, st.container(key="actbox_1"):
+        _cuadro_actividades(d)
+    for pestana, n, pintar_cuadro in ((t_pesos, 2, _contenido_pesos), (t_cuad, 3, _cuadro_cuaderno)):
+        with pestana, st.container(key=f"actbox_{n}"):
+            if acts_sa:
+                pintar_cuadro(d)
+            else:
+                st.info("Sin actividades.")
+
+
+def _recordar_pestana() -> None:
+    st.session_state["_last_tabs_act"] = st.session_state["tabs_act"]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -403,7 +405,6 @@ def _cuadro_actividades(d: dict) -> None:
         texto = str(il_info.get(il, {}).get("DIL") or "")
         return f"{il} · {texto}" if texto else il
 
-    _html(_leyenda())
     _html("<style>" + "".join(
         _css_marcas(a["id"], [e["IL"] for e in a.get("ils", [])], il_info) for a in d["acts_sa"]
     ) + "</style>")
@@ -483,6 +484,11 @@ def _cuadro_actividades(d: dict) -> None:
                  if n > 1 else "1 indicador de esta situación de aprendizaje no está en ninguna actividad.")
               + "</div>")
 
+    n = sum(r["IL"] in d["pendientes"] for r in d["ils_sa"])
+    if n:  # que no se pierdan de vista los repartos sin terminar
+        _html('<div style="margin:6px 0"><span class="pa-tag warn">Faltan pesos</span> '
+              + (f"en {n} indicadores.</div>" if n > 1 else "en 1 indicador.</div>"))
+
     # Fila de totales
     with st.container(key="actpie_1"):
         c = st.columns(ANCHOS_ACTIVIDADES, vertical_alignment="center")
@@ -491,6 +497,7 @@ def _cuadro_actividades(d: dict) -> None:
         _celda(c[4], "Total", "act-total")
         _celda(c[5], _pct(d["total_sa"]), "act-num act-fuerte")
         _celda(c[6], _pct(1.0 if d["total_sa"] else 0.0), "act-num act-fuerte")
+    _html(_leyenda())
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -498,17 +505,6 @@ def _cuadro_actividades(d: dict) -> None:
 # ─────────────────────────────────────────────────────────────────────────────
 def _al_filtrar_pesos() -> None:
     st.session_state.pa_pesos_ie = st.session_state.get("paact_filtro_ie")
-
-
-def _cuadro_pesos(d: dict) -> None:
-    with plegable("act_2", _titulo(2, "Peso de cada actividad en su indicador"), caja=False) as abierto:
-        _contenido_pesos(d)
-    if not abierto:
-        # Plegado no se deben perder de vista los repartos sin terminar
-        n = sum(r["IL"] in d["pendientes"] for r in d["ils_sa"])
-        if n:
-            _html('<div class="act-sub"><span class="pa-tag warn">Faltan pesos</span> '
-                  + (f"en {n} indicadores.</div>" if n > 1 else "en 1 indicador.</div>"))
 
 
 def _contenido_pesos(d: dict) -> None:
