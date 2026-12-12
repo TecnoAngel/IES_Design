@@ -69,6 +69,7 @@ run_app.bat            # = .venv\Scripts\python.exe -m streamlit run app.py --se
 | `curriculo.db` | Currículo común (ver §4). Versionado en git; se actualiza fuera de la app. |
 | `tools/curriculo.py` | Solo lectura de `curriculo.db`: `obtener_curriculo` (descarga + caché), `cursos`, `materias`, `materia`, `cargar_materia`. Etapas `ESO`/`DIVER`/`BACH`. |
 | `tools/proyecto.py` | Proyecto `.sqlite`: esquema, `estado_vacio`, `leer_proyecto`, `leer_meta`, `guardar_proyecto`. Listas fijas `DATOS_CAMPOS`, `SA_CAMPOS`. |
+| `tools/importar_revision.py` | Desarrollo: carga en `curriculo.db` los contenidos de los Excel de revisión (`python -m tools.importar_revision <carpeta> [--aplicar]`; sin `--aplicar` solo informa). Tecnología e Ingeniería I y II están protegidas. |
 | `tools/consistencia.py` | `revisar()` coherencia (currículo + SA + actividades) y autoarreglos (`add_il_para_ce`, `quitar_il_de_ce`, `limpiar_codigos`, `quitar_actividades_huerfanas`, `repartir_pendientes`). |
 | `tools/indicadores_logro.py` | Cálculos de IL: `recompute` (agrupa por CE, numera IL, PIL%), `matriz_sa_ce`, `peso_por_ie`, `resumen_por_ce`, `usados_en_il`. |
 | `tools/programacion_aula_editor.py` | Actividades (SA + IE + título + varios IL): `fraccion_por_enlace`, `valores_enlaces`, `reparto_pendiente`, `repartir_iguales`, `enlaces_invalidos`, `codigos` (A1, A2… por SA), `valores_actividades`, `desde_formato_antiguo`. |
@@ -97,6 +98,7 @@ run_app.bat            # = .venv\Scripts\python.exe -m streamlit run app.py --se
 `catalogos(tipo IE|CC|AE, valor, orden)`.
 
 - **Contenidos de Tecnología e Ingeniería I y II, Digitalización 4º, TIC II y Ámbito Práctico 4º**: la lista viene de las programaciones Excel del centro y sustituye a la del decreto (códigos `A.1.1`; en Tecnología e Ingeniería cambian también el número y los textos: I 21→14, II 18→61). Las demás materias siguen con su codificación.  
+- **Todos los contenidos llevan código `A.x.x`** (petición del usuario, 2026-12-13). La lista de referencia son los Excel de revisión de los departamentos, que se cargan con `tools/importar_revision.py`. No se guardan los epígrafes que solo encabezan otros contenidos.
 - **Transversales**: mandan los enunciados y la numeración de `curriculo.db`, también frente a los Excel. En Bachillerato los Excel numeraban distinto (su CT 2 era oratoria, el 3 de la base): al migrar se convirtió 2 → 3.
 - **DIVER** = materias con `normativa = 'Orden EDU/1332/2023'` (ámbitos de 3º y
   4º). En la base figuran como `etapa='ESO'`: usan transversales y descriptores
@@ -359,3 +361,4 @@ Formato: `AAAA-MM-DD — qué se hizo (commit si aplica)`.
 - 2026-12-07 — Tutorial: pesos de los indicadores 60 y 40 (suman 100, menos confuso que 6 y 4). Los grupos del menú lateral arrancan plegados (la barra, visible).
 - 2026-12-12 — Quitadas en toda la app las explicaciones y ayudas en pantalla (parecían respuestas de una IA). Pestaña elegida (y `segmented_control`/`pills`) con fondo azul claro. Comprobado con `tests/` y capturas en Chrome headless (Diseño, Ajuste, Actividades).
 - 2026-12-12 — Generación de documentos: las tres páginas usan la misma barra (`ui/generar.py`: desplegable «Plantilla» · Generar Word · Descargar, en una fila) y lo que falta por rellenar va en un desplegable. Quitadas las descripciones que quedaban en Redacción y Programación didáctica.
+- 2026-12-13 — `curriculo.db`: contenidos de 122 materias actualizados desde los Excel de revisión (`Descargas/Revision_Curriculo`), todos ya como `A.x.x` (4593 → 4573). Sin tocar Tecnología e Ingeniería I y II (sus Excel traen la lista del decreto, no la del centro). Ningún proyecto de la carpeta usa códigos que hayan desaparecido. Pendiente: push, y cargar criterios y competencias cuando se corrijan.
