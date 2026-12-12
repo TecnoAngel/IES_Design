@@ -86,8 +86,8 @@ st.markdown(
     }
     /* Tarjeta: bloque plata liso, sin borde ni esquinas; el título, en versalitas. */
     /* JERARQUÍA (igual en toda la app, de más a menos):
-       1 título de página (.panel-card) · 2 pestañas principales ·
-       3 selector de contexto (st-key-pasel_) · 4 pestañas secundarias
+       1 título de página (.panel-card) · 2 selector de contexto
+       (st-key-pasel_) · 3 pestañas principales · 4 pestañas secundarias
        (unas pestañas dentro de otras). */
     .panel-card h3 {
         font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: var(--c-tinta);
@@ -333,11 +333,18 @@ st.markdown(
     .pa-tag.warn { background: #fff1cc; color: #7a4d00; border-color: #e3b04b; }
     .pa-tag.ok { background: #e3f3e6; color: #1e6b34; border-color: #9fd0a9; }
     .pa-tag.info { background: var(--c-plata); color: #556170; border-color: var(--c-linea); }
-    /* Selector de situación de aprendizaje (Descripción SA y Actividades):
-       contexto de la pestaña; discreto y estrecho, por debajo de las pestañas. */
-    [class*="st-key-pasel_"] { max-width: 30rem; margin-bottom: 0.2rem; }
+    /* Selector de situación de aprendizaje: manda sobre las pestañas de abajo,
+       así que va encima de ellas y es grande. */
+    [class*="st-key-pasel_"] { margin-bottom: 0.5rem; }
     [class*="st-key-pasel_"] label p { color: #556170; font-size: 0.8rem; font-weight: 600; }
-    [class*="st-key-pasel_"] [data-testid="stSelectbox"] input { font-weight: 600; }
+    [class*="st-key-pasel_"] [data-testid="stSelectbox"] [role="group"] {
+        background: #fff !important; border: 1px solid var(--c-azul) !important;
+        border-radius: 4px !important; min-height: 3rem;
+    }
+    [class*="st-key-pasel_"] [data-testid="stSelectbox"] input {
+        font-size: 1.2rem !important; font-weight: 700 !important; color: var(--c-tinta) !important;
+        background: transparent !important;
+    }
     /* Botones de toda la app: del ancho de su texto (no estirados a toda la
        columna, aunque lleven use_container_width), 36 px de alto y texto
        legible en negrita media. No toca los botones de solo icono (tertiary). */
@@ -2522,32 +2529,31 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
         # Datos generales va solo en su página; Situaciones de aprendizaje, en
         # dos pestañas. (`_Zona` = apartado sin pestaña; ver su definición.)
         _tab_pad = _tab_pasa = _tab_pact = _Zona()
+        sa_sel = None
         if page == "aula_datos":
             _tab_pad = _Zona(True)
         elif page == "aula_sa":
-            _tab_pasa, _tab_pact = _pestanas(
-                "tabs_aula", ["Descripción SA", "Actividades por situación de aprendizaje"]
-            )
-
-        _lbl = {sa: f"SA {sa}: {d}" for sa, d in _sa_opts}
-        _nums_sa = [sa for sa, _ in _sa_opts]
-
-        def _sel_sa(key):
-            """Selector de SA. Las pestañas «Campos de aula» y «Actividades»
-            comparten la SA elegida (pa_sa_actual): cada una tiene su widget,
-            pero se inicializa con la última elegida en cualquiera de ellas."""
+            # La SA elegida manda sobre las dos pestañas: su selector va encima.
+            # (Se guarda aparte porque Streamlit olvida la del widget al
+            # cambiar de página.)
+            _tri = {n: t for n, _d, t in _sa_datos()}
+            _lbl = {
+                sa: f"SA {sa}: {d}" + (f"  ·  {_tri[sa]}" if _tri.get(sa) else "")
+                for sa, d in _sa_opts
+            }
+            _nums_sa = [sa for sa, _ in _sa_opts]
             if ss.get("pa_sa_actual") in _nums_sa:
-                ss[key] = ss.pa_sa_actual
-            # (banda destacada: es la selección principal de la pestaña;
-            # estilo en el CSS general, clase st-key-pasel_…)
-            with st.container(key=f"pasel_{key}"):
-                sel = st.selectbox(
+                ss.pa_sa_sel = ss.pa_sa_actual
+            with st.container(key="pasel_sa"):
+                sa_sel = st.selectbox(
                     "Situación de aprendizaje", _nums_sa,
-                    format_func=lambda s: _lbl.get(s, str(s)), key=key,
-                    on_change=lambda: ss.__setitem__("pa_sa_actual", ss[key]),
+                    format_func=lambda n: _lbl.get(n, str(n)), key="pa_sa_sel",
+                    on_change=lambda: ss.__setitem__("pa_sa_actual", ss.pa_sa_sel),
                 )
-            ss.pa_sa_actual = sel
-            return sel
+            ss.pa_sa_actual = sa_sel
+            _tab_pasa, _tab_pact = _pestanas(
+                "tabs_aula", ["Descripción SA", "Actividades"]
+            )
 
         # ── PESTAÑA: Datos generales
         _LARGOS = {
@@ -2585,7 +2591,6 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
             if _tab_pasa.open:
                 import re as _re
 
-                sa_sel = _sel_sa("pa_sa_sel_campos")
                 _dsa_sel = next((d for n, d in _sa_opts if n == sa_sel), "")
                 _norm = lambda s: _re.sub(r"\s+", " ", str(s or "")).strip().lower()
                 _base = {}
@@ -2604,11 +2609,6 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
                 # titulo y trimestre son automáticos (de la tabla de situaciones)
                 _cur["titulo"] = _dsa_sel
                 _cur["trimestre"] = _tri_sel
-                # (texto, no campos deshabilitados: tienen poco contraste)
-                _seccion(
-                    f"SA {sa_sel} · {_dsa_sel or 'sin título'}",
-                    sub=f"Trimestre {_tri_sel or '—'}",
-                )
                 for campo in ss.pa_sa_campos:
                     if campo in ("titulo", "trimestre"):
                         continue
@@ -2625,7 +2625,6 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
             if _tab_pact.open:
                 from ui import actividades as ui_actividades
 
-                sa_sel = _sel_sa("pa_sa_sel")
                 ui_actividades.pintar(sa_sel, _il_state, _ce_p)
 
 # PÁGINA: GENERACIÓN DE DOCUMENTOS › OTROS INFORMES (por ahora, solo el de

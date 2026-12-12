@@ -10,13 +10,13 @@ Datos del grupo, sus características y los resultados de la evaluación.
 
 ### Descripción SA
 
-Elige la situación y rellena sus campos. El título y el trimestre se toman de la tabla de **Diseño › Situaciones de aprendizaje**.
+Elige arriba la situación (vale para las dos pestañas) y rellena sus campos. El título y el trimestre se toman de la tabla de **Diseño › Situaciones de aprendizaje**.
 
 ### Actividades
 
 Antes, los indicadores de logro tienen que tener asignados su **situación** y su **instrumento**. Conviene hacer las actividades cuando los indicadores ya no vayan a cambiar, porque se enlazan por su código.
 
-**Pestaña Actividades**
+**Pestaña Lista de actividades**
 
 1. Pulsa **Añadir actividad** y ponle nombre.
 2. Elige el instrumento de evaluación.

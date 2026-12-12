@@ -4,7 +4,7 @@ Todo lo que se ve en la pestaña está en este archivo, en el orden en que
 aparece en pantalla:
 
     pintar()               ← lo llama app.py con la SA elegida en el selector
-      ├─ _cuadro_actividades()   Pestaña «Actividades»: una fila por actividad
+      ├─ _cuadro_actividades()   Pestaña «Lista de actividades»: una fila por actividad
       ├─ _contenido_pesos()      Pestaña «Pesos»: una fila por indicador y actividad
       │                          (filtrable por instrumento)
       └─ _cuadro_cuaderno()      Pestaña «Vista en el cuaderno» (iDoceo / Additio)
@@ -370,7 +370,7 @@ def pintar(sa, il_rows: list[dict], ce_p: dict[str, float]) -> None:
     ) + "</style>")
 
     # La pestaña abierta se recuerda (mismo patrón que _pestanas de app.py)
-    titulos = ["Actividades", "Peso de cada actividad en su indicador", "Vista en el cuaderno"]
+    titulos = ["Lista de actividades", "Peso de cada actividad en su indicador", "Vista en el cuaderno"]
     ultima = ss.get("_last_tabs_act")
     t_act, t_pesos, t_cuad = st.tabs(
         titulos, key="tabs_act", default=ultima if ultima in titulos else None,
