@@ -129,11 +129,8 @@ def pintar(il_rows, ce_list, ce_p, sits, *, tabla_html, cargar) -> None:
         st.number_input(
             "Mínimo por indicador (% del peso medio)", 0.0, 100.0, step=5.0, format="%g",
             key="aj_w_min",
-            help="Ningún indicador pesará menos de este porcentaje del peso medio "
-                 "(100 % repartido entre todos los indicadores).",
             on_change=_al_cambiar_general, args=("minimo", "aj_w_min"),
         )
-        st.caption("«P»: peso de cada criterio. «PIL»: peso de cada indicador dentro de su criterio.")
     if res["error"]:
         st.info(res["error"])
         return
@@ -188,9 +185,7 @@ def _panel_restricciones(cfg: dict, res: dict) -> None:
         on_change=_al_anadir,
     )
     if not ids:
-        st.info("Añade la primera restricción (p. ej. «Instrumento de evaluación») y escribe sus "
-                "porcentajes. Luego puedes sumar las horas de las situaciones de aprendizaje u "
-                "otras columnas. El orden es la prioridad.")
+        st.info("Sin restricciones.")
         return
 
     if ss.get("aj_sel") not in ids:
@@ -270,9 +265,7 @@ def _rejilla(i: int, r: dict, inf: dict, *, editable: bool) -> None:
     gb.configure_column("Opción", flex=1, minWidth=120, tooltipField="Opción")
     gb.configure_column("Actual", headerName="Actual", width=78, type=["numericColumn"],
                         valueFormatter=dos)
-    gb.configure_column("Posible", headerName="Posible (%)", width=128,
-                        headerTooltip="Entre qué valores puede estar con las restricciones "
-                                      "exactas anteriores (y las filas de encima)")
+    gb.configure_column("Posible", headerName="Posible (%)", width=128)
     gb.configure_column(
         "Objetivo", headerName="Objetivo", width=94, type=["numericColumn"],
         editable=editable, valueFormatter=dos, singleClickEdit=True,
@@ -357,5 +350,3 @@ def _panel_resultado(res: dict, tabla_html, cargar) -> None:
              else "Cargar P" if que["p_por_ce"] else "Cargar PIL")
     if st.button(texto, type="primary", key="aj_w_cargar", disabled=not res["restricciones"]):
         cargar(res["p_por_ce"], res["pil_por_il"])
-    if any(r["estado"] == "incompatible" for r in res["restricciones"]):
-        st.caption("Los porcentajes imposibles (en rojo) no se tienen en cuenta.")

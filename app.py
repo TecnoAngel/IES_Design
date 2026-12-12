@@ -60,6 +60,7 @@ st.markdown(
         --c-azul-2: #1F7BD1;
         --c-acento: #4AA8E8;
         --c-tinta: #17212E;
+        --c-sel: #E4ECF5;
         --c-plata: #F3F6FA;
         --c-linea: #D6DEE8;
     }
@@ -209,7 +210,7 @@ st.markdown(
         background: transparent;
         border: none !important;
         border-bottom: 2px solid transparent !important;
-        border-radius: 0;
+        border-radius: 4px 4px 0 0;
         margin-bottom: -1px;
         cursor: pointer;
     }
@@ -222,7 +223,7 @@ st.markdown(
     [data-testid="stTabs"] [role="tab"]:hover { background: var(--c-plata); }
     [data-testid="stTabs"] [role="tab"]:hover p { color: var(--c-tinta); }
     [data-testid="stTabs"] [role="tab"][aria-selected="true"] {
-        background: transparent;
+        background: var(--c-sel);
         border-bottom-color: var(--c-azul) !important;
     }
     [data-testid="stTabs"] [role="tab"][aria-selected="true"] p {
@@ -246,11 +247,12 @@ st.markdown(
         opacity: 0.78;
         margin-bottom: 0.2rem;
     }
-    /* Navegación: pastilla activa en azul. */
+    /* Selectores de una opción (segmented y pills): como la pestaña elegida. */
     div[data-baseweb="segmented-control"] [aria-checked="true"],
-    button[kind="segmented_controlActive"] {
-        background: var(--c-azul) !important;
-        color: #fff !important;
+    button[kind="segmented_controlActive"], button[kind="pillsActive"] {
+        background: var(--c-sel) !important;
+        border-color: var(--c-azul) !important;
+        color: var(--c-azul) !important;
     }
     /* Panel de tics (CON/CT del indicador): se colorea en verde al marcar. */
     [class*="st-key-il_pick_box_"] {
@@ -1164,13 +1166,6 @@ def _calc_sesiones_por_evaluacion():
         fetch_school_calendar,
     )
 
-    st.caption(
-        "Cuenta día a día los días lectivos de cada evaluación según el calendario "
-        "escolar de Castilla y León y, con las sesiones que tengas cada día de la "
-        "semana, las sesiones totales de tu materia. El resultado se puede volcar a "
-        "«horas previstas»."
-    )
-
     u1, u2 = st.columns([3, 1])
     url = u1.text_input("URL del calendario (JCyL)", value=DEFAULT_CALENDAR_URL, key="ses_url")
     if u2.button("Cargar calendario", use_container_width=True, key="ses_load"):
@@ -1196,8 +1191,7 @@ def _calc_sesiones_por_evaluacion():
 
     with plegable("ses_dias", titulo_plegable("Sesiones por día de la semana")):
         st.markdown(
-            '<div class="mini-label">Sesiones de la materia por día de la semana '
-            "(normalmente 0, 1 o 2)</div>",
+            '<div class="mini-label">Sesiones de la materia por día de la semana</div>',
             unsafe_allow_html=True,
         )
         # Si el proyecto ya trae horas por día guardadas se proponen esas; si no, 0.
@@ -1221,25 +1215,13 @@ def _calc_sesiones_por_evaluacion():
     deftr_auto = default_trimester_ranges(cal)
     _guardadas = ss.get("sa_fechas_trimestre", {})
     deftr = []
-    hay_guardadas = False
     for i in range(3):
         ini_g, fin_g = _guardadas.get(i + 1, (None, None))
         ini = ini_g if _en_curso(ini_g) else deftr_auto[i][0]
         fin = fin_g if _en_curso(fin_g) else deftr_auto[i][1]
-        hay_guardadas = hay_guardadas or _en_curso(ini_g) or _en_curso(fin_g)
         deftr.append((ini, fin))
 
     with plegable("ses_fechas", titulo_plegable("Fechas de cada evaluación")):
-        st.markdown(
-            '<div class="mini-label">Fechas de cada evaluación '
-            + (
-                "(las que ya tenías guardadas en este proyecto; ajústalas si hace falta)"
-                if hay_guardadas
-                else "(se proponen en torno a Navidad y Semana Santa; ajústalas si hace falta)"
-            )
-            + "</div>",
-            unsafe_allow_html=True,
-        )
         trcols = st.columns(3)
         rangos = []
         for i, (tc, lbl) in enumerate(zip(trcols, ("1ª evaluación", "2ª evaluación", "3ª evaluación"))):
@@ -1256,18 +1238,10 @@ def _calc_sesiones_por_evaluacion():
                     key=f"ses_tr{i}b", format="DD/MM/YYYY", on_change=_invalidar_prog_out,
                 )
                 rangos.append((a, b))
-        st.caption(
-            "Las horas por día, estas fechas y el festivo local se guardan en "
-            "el proyecto — la próxima vez no hace falta volver a pensarlas."
-        )
 
     with plegable("ses_fest", titulo_plegable("Festivos y días no lectivos")):
         extra = set()
         if cal.other_holidays:
-            st.markdown(
-                '<div class="mini-label">Festivos y días no lectivos a descontar</div>',
-                unsafe_allow_html=True,
-            )
             for i, g in enumerate(cal.other_holidays):
                 rng = (
                     f"{g.start:%d/%m/%Y}" if g.start == g.end
@@ -1425,7 +1399,6 @@ def _abrir_dialogo_elementos(campo, titulo, row_idx, pending, items, *, cod_key=
             f'CE {fila.get("CE") or "—"}</div>',
             unsafe_allow_html=True,
         )
-        st.caption("Marca lo que trabaja este indicador; se colorea en verde al marcarlo.")
         cols = st.columns(2)
         for i, it in enumerate(items):
             cod, desc = it[cod_key], it.get(desc_key, "")
@@ -1572,11 +1545,6 @@ with dl_box:
 
 # PÁGINA: DISEÑO DE LA PROGRAMACIÓN
 if page == "Diseño de la programación":
-    st.caption(
-        "Diseña la programación sobre el currículo de la materia. Abre, crea y guarda "
-        "el proyecto en la barra de arriba."
-    )
-
     COLS = SA_COLS
 
     if not _hay_proyecto():
@@ -1658,12 +1626,6 @@ if page == "Diseño de la programación":
                 calc_box = st.container()
 
             with plegable("sa_tabla", titulo_plegable("Situaciones de aprendizaje")):
-                st.markdown(
-                    '<div class="mini-label">SA · EV (trimestre) · Descripción · Horas · '
-                    "<b>% horas</b> (se recalcula al pulsar Actualizar) · marca la casilla y "
-                    "pulsa Borrar</div>",
-                    unsafe_allow_html=True,
-                )
                 sc1, sc2, sc3, _sc = st.columns([0.9, 1.15, 0.85, 4.1])
                 sa_add_click = sc1.button("Añadir fila", use_container_width=True, key="sa_add")
                 sa_del_click = sc2.button("Borrar marcadas", use_container_width=True, key="sa_del")
@@ -1787,7 +1749,7 @@ if page == "Diseño de la programación":
                                 use_container_width=True,
                             )
                     else:
-                        st.caption("Añade situaciones con horas para ver el gráfico.")
+                        st.caption("Sin horas todavía.")
 
             # Validaciones
             errores = []
@@ -1809,11 +1771,6 @@ if page == "Diseño de la programación":
             acumulado = acumulado_por_trimestre(sits)
             previstas = {}
             with calc_box:
-                st.markdown(
-                    '<div class="mini-label">Horas por trimestre — previstas (editables) · '
-                    "planificadas (Σ HSA) · desviación</div>",
-                    unsafe_allow_html=True,
-                )
                 cc = st.columns([1, 1, 1, 1.3])
                 for col, tri in zip(cc[:3], TRIMESTRES):
                     with col:
@@ -1877,12 +1834,6 @@ if page == "Diseño de la programación":
                     [(ce, float(_ce_p0.get(ce, 0.0))) for ce in ce_list]
                 )
 
-            st.markdown(
-                '<div class="mini-label">Solo se puede modificar el <b>peso P</b> '
-                "(hasta 2 decimales) · no se añaden ni quitan criterios · %CE se "
-                "recalcula al pulsar Actualizar</div>",
-                unsafe_allow_html=True,
-            )
             _cc1, _ = st.columns([1.2, 5])
             ce_upd_click = _cc1.button("Actualizar", use_container_width=True, type="primary", key="ce_upd")
 
@@ -2006,16 +1957,6 @@ if page == "Diseño de la programación":
             }
 
         with _tab_il:
-            st.markdown(
-                '<div class="mini-label">CE se elige de la lista · CED e IL (4.2.1, 4.2.2…) '
-                "son automáticos · PIL a mano, PIL% automático · SA solo entre las de arriba · "
-                "pulsa una celda de DO, CON o CT para marcarlos con ticks (al añadir un "
-                "indicador, DO trae los descriptores del criterio) · pasa el ratón por CED/DIL para ver el texto completo · marca la casilla de la "
-                "izquierda y pulsa <b>Borrar</b> · escribe y pulsa <b>Actualizar</b> para agrupar "
-                "por criterio y renumerar (nada se pierde hasta entonces)</div>",
-                unsafe_allow_html=True,
-            )
-
             # Filtro por SA: es un filtro de la rejilla (las filas ocultas siguen
             # en ella y se devuelven todas, ver data_return_mode). Al cambiarlo
             # se consolida lo tecleado, porque la rejilla se remonta.
@@ -2107,7 +2048,7 @@ if page == "Diseño de la programación":
                 gb.configure_column(
                     "X", headerName="", editable=True, width=44, pinned="left",
                     cellRenderer="agCheckboxCellRenderer", cellEditor="agCheckboxCellEditor",
-                    cellDataType="boolean", headerTooltip="Marca y pulsa «Borrar»",
+                    cellDataType="boolean",
                 )
                 gb.configure_column("CE", width=78, pinned="left", cellEditor="agSelectCellEditor",
                                     cellEditorParams={"values": ce_col_opts})
@@ -2135,17 +2076,14 @@ if page == "Diseño de la programación":
                 )
                 gb.configure_column(
                     "DO", width=180, editable=False, tooltipField="DO",
-                    headerTooltip="Pulsa una celda para marcar los descriptores operativos con ticks",
                     cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
                 )
                 gb.configure_column(
                     "CON", width=130, editable=False, tooltipField="CON",
-                    headerTooltip="Pulsa una celda para marcar los contenidos con ticks",
                     cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
                 )
                 gb.configure_column(
                     "CT", width=80, editable=False, tooltipField="CT",
-                    headerTooltip="Pulsa una celda para marcar los elementos transversales con ticks",
                     cellStyle=_pick_cell_style, onCellClicked=_pick_on_click,
                 )
                 gb.configure_column("IE", width=140, cellEditor="agSelectCellEditor",
@@ -2342,7 +2280,6 @@ if page == "Diseño de la programación":
 
         # ─────── PESTAÑA: DISTRIBUCIÓN DE PORCENTAJES POR CE Y SA ───────
         with _tab_dist:
-            st.caption("Distribución de porcentajes por criterios de evaluación y situaciones de aprendizaje.")
             from st_aggrid import AgGrid, GridOptionsBuilder
             from tools.indicadores_logro import matriz_sa_ce
             from tools.situaciones_informe import (
@@ -2364,12 +2301,6 @@ if page == "Diseño de la programación":
                 for s in sits if s.sa
             }
 
-            st.markdown(
-                '<div class="mini-label">Peso de cada SA sobre el total de la programación, '
-                "por criterio (según los IL asignados) · «Total (IL)» = suma de la fila · "
-                "«% SA (horas)» = reparto de horas de la tabla de arriba, para comparar</div>",
-                unsafe_allow_html=True,
-            )
 
             _headers = ["SA"] + ce_cols_m + ["Total (IL)", "% SA (horas)"]
             _body = []
@@ -2452,10 +2383,7 @@ if page == "Diseño de la programación":
 # PÁGINA: CONTENIDOS
 elif page == "Contenidos":
     st.markdown(
-        '<div class="panel-card"><h3>Contenidos</h3>'
-        "<p>Contenidos de la materia y contenidos transversales de la etapa, tal "
-        "como vienen en el currículo. Se marca en verde cada elemento que ya está "
-        "asignado a algún indicador de logro (en su columna CON o CT).</p></div>",
+        '<div class="panel-card"><h3>Contenidos</h3></div>',
         unsafe_allow_html=True,
     )
 
@@ -2524,18 +2452,13 @@ elif page == "Contenidos":
 # PÁGINAS: PROGRAMACIÓN DE AULA (Datos generales · Situaciones de aprendizaje)
 # y GENERACIÓN DE DOCUMENTOS › Programación de aula. Comparten la preparación.
 elif page in ("aula_datos", "aula_sa", "doc_aula"):
-    _cab_t, _cab_p = {
-        "aula_datos": ("Programación de aula · Datos generales",
-                       "Datos del grupo, sus características y la evaluación."),
-        "aula_sa": ("Programación de aula · Situaciones de aprendizaje",
-                    "Descripción de cada situación de aprendizaje para la programación "
-                    "de aula y sus actividades."),
-        "doc_aula": ("Generar la programación de aula",
-                     "Documento Word con la plantilla por defecto o con una tuya. Su "
-                     "contenido se rellena en «Programación de aula»."),
+    _cab_t = {
+        "aula_datos": "Programación de aula · Datos generales",
+        "aula_sa": "Programación de aula · Situaciones de aprendizaje",
+        "doc_aula": "Generar la programación de aula",
     }[page]
     st.markdown(
-        f'<div class="panel-card"><h3>{_cab_t}</h3><p>{_cab_p}</p></div>',
+        f'<div class="panel-card"><h3>{_cab_t}</h3></div>',
         unsafe_allow_html=True,
     )
 
@@ -2696,8 +2619,7 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
                 # (texto, no campos deshabilitados: tienen poco contraste)
                 _seccion(
                     f"SA {sa_sel} · {_dsa_sel or 'sin título'}",
-                    sub=f"Trimestre {_tri_sel or '—'} · título y trimestre se toman de la "
-                        "tabla de situaciones de aprendizaje.",
+                    sub=f"Trimestre {_tri_sel or '—'}",
                 )
                 for campo in ss.pa_sa_campos:
                     if campo in ("titulo", "trimestre"):
@@ -2722,10 +2644,7 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
 # información a familias; los que vengan, con un selector de informe arriba).
 elif page == "doc_otros":
     st.markdown(
-        '<div class="panel-card"><h3>Otros informes · Información a familias</h3>'
-        "<p>Documento para informar al alumnado y a las familias sobre la evaluación "
-        "(ORDEN EDU/424/2024, art. 12 · ORDEN EDU/425/2024, art. 10). Lo que no sale "
-        "de la programación se escribe aquí y se guarda en el proyecto.</p></div>",
+        '<div class="panel-card"><h3>Otros informes · Información a familias</h3></div>',
         unsafe_allow_html=True,
     )
 
@@ -2812,17 +2731,12 @@ elif page == "doc_otros":
         _AYUDA = {k: (lbl, h) for k, lbl, h in CAMPOS}
 
         def _area(k, height=110):
-            lbl, h = _AYUDA[k]
-            st.text_area(lbl, value=ss.fam_campos.get(k, ""), help=h, height=height,
+            lbl, _h = _AYUDA[k]
+            st.text_area(lbl, value=ss.fam_campos.get(k, ""), height=height,
                          key=f"fam_w_{k}", on_change=_fam_sync)
 
         with _tab_comp:
             if _tab_comp.open:
-                _norma = ss.proy_materia.get("normativa") or "currículo"
-                st.caption(
-                    "Una por cada competencia específica que aparece en los criterios "
-                    f"(el primer número del CE: 2.4 → competencia 2). Texto del {_norma}."
-                )
                 _peso = dict(_calc["competencias"])
                 _cdo = ss.cur.get("comp_descriptores", {})
                 st.markdown(
@@ -2839,7 +2753,6 @@ elif page == "doc_otros":
 
         with _tab_cal:
             if _tab_cal.open:
-                st.caption("Según la Propuesta Curricular del centro y la programación didáctica.")
                 for k in ("redondeo_criterios", "redondeo_materia", "competencias_clave",
                           "promocion_titulacion"):
                     _area(k)
@@ -2847,9 +2760,7 @@ elif page == "doc_otros":
         with _tab_aten:
             if _tab_aten.open:
                 st.warning(
-                    "Este documento va a **todas** las familias: describe las medidas en "
-                    "general, sin datos de alumnos concretos (lo de «Datos generales» de la "
-                    "programación de aula **no** se usa aquí)."
+                    "Este documento va a **todas** las familias: no escribas datos de alumnos concretos."
                 )
                 for k in ("plan_recuperacion", "plan_refuerzo", "apoyos", "adaptaciones"):
                     _area(k, height=90)
@@ -2957,8 +2868,6 @@ elif page == "doc_didactica":
             file_name="programacion_didactica_template.docx",
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             key="pd_tpl_dl",
-            help="Para cambiarle la portada, los estilos o el orden de los capítulos en Word "
-                 "y subirla después como plantilla propia. Hay que respetar las etiquetas {{ … }}.",
         )
 
         _pend = red_def.pendientes(ss.red, red_def.etapa_app(_m))

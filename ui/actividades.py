@@ -183,10 +183,6 @@ def _titulo(n: int, texto: str) -> str:
             f'<span class="act-t">{escape(texto)}</span></div>')
 
 
-def _explicacion(sub: str) -> None:
-    _html(f'<div class="act-sub">{escape(sub)}</div>')
-
-
 def _instrumentos_sa(d: dict) -> list[str]:
     """Instrumentos que tiene algún indicador de la SA, en el orden del catálogo."""
     catalogo = [str(x) for x in st.session_state.get("il_aux", {}).get("IE", []) if x]
@@ -291,8 +287,7 @@ def pintar(sa, il_rows: list[dict], ce_p: dict[str, float]) -> None:
     il_info = {r["IL"]: r for r in il_rows}               # IL → su fila
 
     if not ils_sa:
-        st.info("Esta situación de aprendizaje aún no tiene indicadores de logro "
-                "(se asignan en «Diseño de la programación» › Indicadores de logro).")
+        st.info("Esta situación de aprendizaje no tiene indicadores de logro.")
         return
 
     acts_sa = [a for a in ss.pa_acts if a.get("SA") == sa]
@@ -346,9 +341,6 @@ def _cuadro_actividades(d: dict) -> None:
         texto = str(il_info.get(il, {}).get("DIL") or "")
         return f"{il} · {texto}" if texto else il
 
-    _explicacion("Pon nombre a cada actividad, elige su instrumento de evaluación y los indicadores de "
-            "logro que evalúa (solo se ofrecen los de ese instrumento). «% prog.» y "
-            "«% SA»: valor sobre la programación y sobre la situación de aprendizaje.")
     _cabecera(1, ANCHOS_ACTIVIDADES,
               ["", "Actividad", "", "Instrumento", "Indicador de logro",
                "% prog.", "% SA"], desde_num=5)
@@ -447,13 +439,6 @@ def _cuadro_pesos(d: dict) -> None:
 
 def _contenido_pesos(d: dict) -> None:
     ss = st.session_state
-    _explicacion(
-        "Solo se escribe la columna «Peso». Si un indicador se evalúa en varias "
-        "actividades, su peso se reparte en proporción (pesos 2 y 1 → 66,67 % y 33,33 %); "
-        "si prefieres trabajar en %, pon pesos que sumen 100. El factor es el que se pone en "
-        "iDoceo o Additio."
-    )
-
     # Filtro por instrumento. Se guarda aparte de la key del widget porque
     # Streamlit la olvida al cambiar de página. Si la SA elegida no tiene ese
     # instrumento, se ven todos.
@@ -483,7 +468,7 @@ def _contenido_pesos(d: dict) -> None:
                 aviso = '<span class="pa-tag warn">Sin actividad</span>'
             elif pendiente:
                 aviso = '<span class="pa-tag warn">Faltan pesos</span>'
-            _html(f'<details><summary class="act-il-cab" title="Pulsa para ver el texto entero">'
+            _html(f'<details><summary class="act-il-cab">'
                   f'<span class="act-il">{escape(il)}</span>'
                   f'<span class="act-il-txt">{escape(str(r.get("DIL") or ""))}</span>'
                   f'<span class="act-il-ie">{aviso} {_instrumento(r.get("IE"))}</span>'
@@ -524,9 +509,6 @@ def _cuadro_cuaderno(d: dict) -> None:
     """Una columna por actividad con los criterios (CE) que evalúa y el factor
     por el que se multiplica cada uno = Σ de los factores del cuadro 2 de sus
     indicadores de ese CE."""
-    _explicacion("Así quedan las columnas de esta situación de aprendizaje en iDoceo o Additio: "
-            "cada actividad con los criterios que evalúa y el factor de cada uno.")
-
     cabeceras, criterios, fondos = [], [], []
     for a in d["acts_sa"]:
         fondo, suave, franja, tinta = d["tono"][a["id"]]

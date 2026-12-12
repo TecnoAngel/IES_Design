@@ -62,13 +62,6 @@ def pintar(recalcular) -> None:
     if nombres:
         titulo += " · " + ", ".join(nombres)
     with st.expander(titulo, expanded=False):
-        st.caption(
-            "Para clasificar los indicadores como quiera el departamento (p. ej. una categoría "
-            "«Destrezas» con sus opciones). Cada categoría pasa a ser una columna de la tabla de "
-            "indicadores, con un desplegable con estas opciones. Si no defines ninguna, no "
-            "aparece nada. Borrar una categoría o una opción la quita también de los "
-            "indicadores que la tuvieran."
-        )
         for c in cats:
             with st.container(border=True, key=f"ilcat_box_{c['id']}"):
                 ss[f"ilcat_n_{c['id']}"] = c["nombre"]

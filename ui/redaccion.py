@@ -151,14 +151,7 @@ def _texto(elem: dict) -> None:
     key = f"redw_t_{clave}"
     ss[key] = ss.red["textos"].get(clave, "")
     etiqueta = elem["etiqueta"]
-    if elem.get("rotulo"):
-        ayuda = (elem["ayuda"] + " " if elem["ayuda"] else "") + (
-            f"En el documento va precedido del rótulo «{elem['rotulo']}:»."
-        )
-    else:
-        ayuda = elem["ayuda"] or None
-    comun = dict(key=key, help=ayuda, placeholder=elem["ayuda"] or "",
-                 on_change=_al_cambiar_texto, args=(clave, key))
+    comun = dict(key=key, on_change=_al_cambiar_texto, args=(clave, key))
     if elem.get("corto"):
         st.text_input(etiqueta, **comun)
     else:
@@ -170,11 +163,6 @@ def _tit(texto: str, tipo: str) -> str:
             f'<span class="pa-tag info">{tipo}</span></div>')
 
 
-def _ayuda(texto: str) -> None:
-    if texto:
-        st.markdown(f'<div class="red-ayuda">{escape(texto)}</div>', unsafe_allow_html=True)
-
-
 def _tabla(elem: dict) -> None:
     ss = st.session_state
     clave = elem["clave"]
@@ -182,7 +170,6 @@ def _tabla(elem: dict) -> None:
     anchos = [c[1] for c in elem["columnas"]] + [0.45]
     with st.container(key=f"redbox_tabla_{clave}"):
         with plegable(f"red_{clave}", _tit(elem["etiqueta"], "Tabla"), caja=False):
-            _ayuda(elem["ayuda"])
             if filas:
                 cab = st.columns(anchos)
                 for j, (nombre, _a, _l) in enumerate(elem["columnas"]):
@@ -233,7 +220,7 @@ def _ajustes_categorias() -> int:
     ss = st.session_state
     cats = [c for c in ss.get("il_categorias", []) if c["nombre"]]
     if not cats:
-        st.caption("Aún no hay categorías: se definen en «Indicadores de logro». Sin ellas la tabla no sale.")
+        st.caption("No hay categorías definidas.")
         return 0
     c1, c2 = st.columns([2, 1])
     key = "redw_t_k_categorias_titulo"
@@ -252,7 +239,6 @@ def _ajustes_categorias() -> int:
 def _auto(elem: dict, datos: Callable[[], dict]) -> None:
     with st.container(key=f"redbox_auto_{elem['clave']}"):
         with plegable(f"red_{elem['clave']}", _tit(elem["etiqueta"], "Se genera sola"), caja=False):
-            _ayuda(elem["ayuda"])
             _casilla(elem, "Aparece en el documento")
             extra = {}
             if elem["clave"] == "k_categorias":
@@ -262,14 +248,13 @@ def _auto(elem: dict, datos: Callable[[], dict]) -> None:
                 if rows:
                     st.markdown(_vista_tabla(headers, rows), unsafe_allow_html=True)
                 else:
-                    st.caption("Todavía no hay datos en «Diseño de la programación» para generarla.")
+                    st.caption("Sin datos todavía.")
 
 
 def _grafica(elem: dict, datos: Callable[[], dict]) -> None:
     clave = elem["clave"]
     with st.container(key=f"redbox_grafica_{clave}"):
         with plegable(f"red_{clave}", _tit(elem["etiqueta"], "Aquí va una gráfica"), caja=False):
-            _ayuda(elem["ayuda"])
             c1, c2 = st.columns([1, 1])
             with c1:
                 _casilla(elem, "Aparece esta gráfica en el documento")
@@ -279,7 +264,7 @@ def _grafica(elem: dict, datos: Callable[[], dict]) -> None:
                 if png:
                     st.image(png, width=560)
                 else:
-                    st.caption("Todavía no hay datos en «Diseño de la programación» para dibujarla.")
+                    st.caption("Sin datos todavía.")
 
 
 def _extras(cuerpo: str, titulo: str | None = None) -> None:
@@ -289,8 +274,6 @@ def _extras(cuerpo: str, titulo: str | None = None) -> None:
     numeros = red.numerar_extras(lista, cuerpo)
     with st.container(key=f"redbox_extra_{cuerpo}"):
         with plegable(f"red_extra_{cuerpo}", _tit(titulo or "Párrafos añadidos", "Los añades tú"), caja=False):
-            _ayuda("Salen al final de este apartado, en este orden. Un párrafo sin texto no sale "
-                   "(ni su encabezado). El nivel decide el encabezado y su número.")
             ss = st.session_state
             for e in lista:
                 i = e["id"]
@@ -311,7 +294,7 @@ def _extras(cuerpo: str, titulo: str | None = None) -> None:
                 c4.button(":material/delete:", key=f"redw_x_{cuerpo}_{i}_del", help="Quitar este párrafo",
                           on_click=_extra_quitar, args=(cuerpo, i))
                 st.text_area("Texto", key=k_txt, height=_alto(e["texto"]), label_visibility="collapsed",
-                             placeholder="Texto del párrafo (una línea con «- » al principio sale como lista)",
+                             placeholder="Texto del párrafo",
                              on_change=_extra_campo, args=(cuerpo, i, "texto", k_txt))
             st.button("Añadir párrafo", key=f"redw_x_{cuerpo}_add", icon=":material/add:",
                       on_click=_extra_nuevo, args=(cuerpo,))
