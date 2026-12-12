@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Con situaciones de aprendizaje</title>
+<link rel="stylesheet" href="motor.css">
+</head>
+<body>
+<!-- Caso 2: tres criterios y tres situaciones de aprendizaje (nueve indicadores),
+     todo con prueba escrita. Una prueba por situación recoge un indicador de cada
+     criterio. Aquí van solo los datos y las escenas; el motor está en motor.js. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="motor.js"></script>
+<script>
+/* ---------- Datos del ejemplo ---------- */
+const CE=[
+  {cod:'1.1',txt:'Definir problemas o necesidades planteadas, buscando y contrastando información…',col:'a'},
+  {cod:'1.2',txt:'Comprender y examinar productos tecnológicos de uso habitual…',col:'b'},
+  {cod:'1.3',txt:'Adoptar medidas preventivas para la protección de los dispositivos, los datos y la salud…',col:'c'}];
+const SA=[{n:'SA 1',t:'Dibujo',col:'d'},{n:'SA 2',t:'Estructuras',col:'e'},{n:'SA 3',t:'Electricidad',col:'f'}];
+const PIL=[[50,30,20],[20,50,30],[30,20,50]];   /* PIL[criterio][situación] */
+const NOTAS=[['Ana',6,8,7],['Bruno',9,5,4],['Carla',4,7,9]];
+const TRIO=[0,1,2];
+const nota=(f,k)=>TRIO.reduce((s,i)=>s+f[i+1]*PIL[k][i],0)/100;
+
+/* ---------- La tabla: una fila por indicador ----------
+   Cada columna: x, ancho, título, color de su cabecera. */
+const COL={
+  ce: {x:20, w:290,t:'Criterio · 10 %',c:'g'},
+  sa: {x:318,w:180,t:'Situación',     c:'e'},
+  il: {x:506,w:110,t:'Indicadores',   c:'g'},
+  pil:{x:624,w:80, t:'Pesos IL',      c:'d'},
+  ie: {x:712,w:150,t:'Instrumento',   c:'c'},
+  act:{x:870,w:110,t:'Actividad',     c:'f'}};
+const ORDEN=['ce','sa','il','pil','ie'];
+const TY=144, Y0=180, PASO=38, FH=35, ALTO3=PASO*2+FH, GRUPO=PASO*3+8;
+const yCE=(k,s)=>Y0+k*GRUPO+s*PASO;   /* filas agrupadas por criterio */
+const ySA=(k,s)=>Y0+s*GRUPO+k*PASO;   /* las mismas, por situación    */
+const CHICO={fontSize:14,gap:0,padding:'0 6px',borderRadius:9};
+
+const cabecera=(id,x,w)=>box('th',COL[id].t,x===undefined?COL[id].x:x,TY,w||COL[id].w,28,COL[id].c);
+const HTML={
+  ce: k=>`<b>CE ${CE[k].cod}</b><small style="font-size:12px">${CE[k].txt}</small>`,
+  sa: (k,s)=>`<span><b style="font-size:14px">${SA[s].n}</b> ${SA[s].t}</span>`,
+  il: (k,s)=>`<b style="font-size:14px">IL ${CE[k].cod}.${s+1}</b>`,
+  pil:(k,s)=>`<b style="font-size:16px;color:var(--ink)">${PIL[k][s]}</b>`,
+  ie: ()=>'Prueba escrita',
+  act:(k,s)=>`A${s+1}`};
+const celda=(id,k,s,x,y)=>box('cel',HTML[id](k,s),x===undefined?COL[id].x:x,y===undefined?yCE(k,s):y,
+  COL[id].w,FH,CE[k].col,CHICO);
+const celdaCE=(k,x,y,w,h)=>box('cel',HTML.ce(k),x===undefined?COL.ce.x:x,y===undefined?yCE(k,0):y,
+  w||COL.ce.w,h||ALTO3,CE[k].col,{gap:3});
+/* Una columna entera: tres celdas altas (criterio) o nueve filas */
+function celdas(id){
+  if(id==='ce')return TRIO.map(k=>celdaCE(k));
+  return TRIO.flatMap(k=>TRIO.map(s=>celda(id,k,s)));
+}
+/* La tabla ya construida hasta la columna anterior a «hasta» */
+function tabla(hasta){
+  const t={};
+  ORDEN.slice(0,ORDEN.indexOf(hasta)).forEach(id=>{t[id]=[cabecera(id),...celdas(id)];});
+  return t;
+}
+const aparece=(tl,els,at)=>tl.from(els,{opacity:0,y:'-=14',duration:.35,stagger:.04},at);
+
+/* Tabla agrupada por situación (sin la columna del criterio) */
+const X2={sa:20,il:208,pil:326,ie:414}, XACT=580, WACT=400;
+const porSA=()=>({
+  cabs:Object.keys(X2).map(id=>cabecera(id,X2[id])),
+  filas:TRIO.flatMap(s=>TRIO.map(k=>{const f={k,s};Object.keys(X2).forEach(id=>{f[id]=celda(id,k,s,X2[id],ySA(k,s));});return f;}))});
+const actHTML=s=>`<b>A${s+1} · Prueba de ${SA[s].t}</b><small>${CE.map(c=>`IL ${c.cod}.${s+1}`).join(' · ')}</small>`;
+const actividad=s=>box('cel',actHTML(s),XACT,ySA(0,s),WACT,ALTO3,SA[s].col);
+
+/* ---------- Cuaderno ---------- */
+const AX=[160,323,486], AW=155, RX=[660,768,876], RW=104;
+const FACY=[222,252,282], FILY=[322,362,402];
+const factor=(k,s)=>`CE ${CE[k].cod} × ${PIL[k][s]}`;
+const actCab=s=>`<b style="color:var(--ink);font-size:17px">A${s+1}</b><small>${SA[s].t}</small>`;
+function cabActividades(){
+  const els=[];
+  TRIO.forEach(s=>{
+    els.push(box('cel',actCab(s),AX[s],146,AW,44,SA[s].col,{gap:0}));
+    els.push(box('cel','Prueba escrita',AX[s],192,AW,27,SA[s].col,CHICO));
+    TRIO.forEach(k=>els.push(box('cel',factor(k,s),AX[s],FACY[k],AW,27,CE[k].col,CHICO)));
+  });
+  return els;
+}
+const cabCriterios=()=>TRIO.map(k=>box('cel',`<b>CE ${CE[k].cod}</b><small>nota del criterio</small>`,RX[k],146,RW,163,CE[k].col));
+function cuaderno(conNotas){
+  const els=[box('frame','',8,136,984,312),...cabActividades(),...cabCriterios(),box('th','Alumnado',20,281,130,28,'g')];
+  NOTAS.forEach((f,r)=>els.push(box('gcell',f[0],20,FILY[r],130,36)));
+  const notas=NOTAS.map((f,r)=>TRIO.map(s=>box('gcell num',conNotas?f[s+1]:'',AX[s],FILY[r],AW,36)));
+  const res=NOTAS.map((f,r)=>TRIO.map(k=>box('gcell res','–',RX[k],FILY[r],RW,36,CE[k].col)));
+  return {els,notas,res};
+}
+
+/* ---------- Escenas ---------- */
+iniciar([
+{eyebrow:'Introducción',title:'Con situaciones de aprendizaje',
+ lead:'La misma tabla de antes, con una columna más: en qué situación se trabaja cada indicador.',
+ build(tl){
+  const fantasma=ORDEN.flatMap(id=>[cabecera(id),...celdas(id)]);
+  fantasma.forEach((e,k)=>tl.from(e,{opacity:0,y:'-=60',rotation:gsap.utils.random(-5,5),duration:.5,ease:'back.out(1.4)'},.15+k*.018));
+ }},
+
+{eyebrow:'1 · Criterios',title:'Ahora partimos de tres criterios',
+ lead:'En este ejemplo cada uno vale un 10 % de la nota final.',
+ where:'Diseño de la programación › Criterios de evaluación',
+ build(tl){
+  const ce=TRIO.map(k=>celdaCE(k,30+k*316,210,308,190));
+  tl.from(ce,{opacity:0,scale:.8,duration:.5,stagger:.25,ease:'back.out(1.6)'},.2);
+  ce.forEach((c,k)=>tl.to(c,{x:COL.ce.x,y:yCE(k,0),width:COL.ce.w,height:ALTO3,duration:.8,ease:'power3.inOut'},2+k*.12));
+  tl.from(cabecera('ce'),{opacity:0,y:'-=14',duration:.35},'-=.3');
+  const note=box('note','Los criterios son de Tecnología y Digitalización, 1.º ESO. Situaciones, pesos y notas son un ejemplo.',350,300,600,56,null,{fontSize:15});
+  tl.from(note,{opacity:0,duration:.4});
+ }},
+
+{eyebrow:'2 · Situaciones de aprendizaje',title:'Cada criterio se trabaja en tres situaciones',
+ lead:'Tres situaciones de aprendizaje a lo largo del curso, y los tres criterios en todas.',
+ where:'Diseño de la programación › Situaciones de aprendizaje',
+ build(tl){
+  tabla('sa');
+  aparece(tl,cabecera('sa'),.2);
+  const fichas=TRIO.map(s=>box('cel',`<b>${SA[s].n}</b>${SA[s].t}`,540,190+s*GRUPO,300,ALTO3,SA[s].col,{gap:8}));
+  tl.from(fichas,{opacity:0,x:'+=80',duration:.45,stagger:.2,ease:'back.out(1.6)'},.5);
+  TRIO.forEach(k=>TRIO.forEach(s=>{
+    const c=celda('sa',k,s,540,190+s*GRUPO+30); gsap.set(c,{opacity:0});
+    const t=2+k*.55+s*.1;
+    tl.set(c,{opacity:1},t).to(c,{x:COL.sa.x,y:yCE(k,s),duration:.7,ease:'power3.inOut'},t);
+  }));
+  tl.to(fichas,{opacity:0,duration:.4},'+=.2');
+ }},
+
+{eyebrow:'3 · Indicadores',title:'Un indicador de logro por situación',
+ lead:'3 criterios × 3 situaciones = 9 indicadores. El primer número dice de qué criterio es cada uno.',
+ where:'Diseño de la programación › Indicadores de logro › columna SA',
+ build(tl){
+  tabla('il');
+  aparece(tl,cabecera('il'),.2);
+  TRIO.forEach(k=>TRIO.forEach(s=>{
+    const c=celda('il',k,s,COL.ce.x+90,yCE(k,1)); gsap.set(c,{opacity:0});
+    const t=.6+k*.6+s*.12;
+    tl.set(c,{opacity:1},t).to(c,{x:COL.il.x,y:yCE(k,s),duration:.8,ease:'power3.inOut'},t);
+  }));
+ }},
+
+{eyebrow:'4 · Pesos de los indicadores',title:'Dentro de cada criterio suman 100',
+ lead:'No tienen que ser iguales: cada criterio puede pesar más en una situación que en otra.',
+ where:'Indicadores de logro › columna PIL',
+ build(tl){
+  tabla('pil');
+  aparece(tl,cabecera('pil'),.2);
+  TRIO.forEach(k=>{
+    const cs=TRIO.map(s=>celda('pil',k,s));
+    tl.from(cs,{scale:0,duration:.4,stagger:.15,ease:'back.out(2)'},.6+k*.8);
+    const res=box('result',`<strong style="font-size:18px">${PIL[k].join(' + ')} = 100</strong>`,740,yCE(k,0)+28,220,55);
+    tl.from(res,{opacity:0,x:'+=30',duration:.35},'-=.1');
+  });
+ }},
+
+{eyebrow:'5 · Instrumento',title:'Aquí, todo son pruebas escritas',
+ lead:'Para no mezclar cosas, los nueve indicadores se comprueban igual.',
+ where:'Indicadores de logro › columna IE',
+ build(tl){
+  tabla('ie');
+  aparece(tl,cabecera('ie'),.2);
+  const ficha=box('chip','Prueba escrita',740,310,200,44,'c');
+  tl.from(ficha,{opacity:0,scale:.6,duration:.5,ease:'back.out(2)'},.5);
+  TRIO.forEach(k=>TRIO.forEach(s=>{
+    const c=celda('ie',k,s,765,315); gsap.set(c,{opacity:0});
+    const t=1.6+(k*3+s)*.13;
+    tl.set(c,{opacity:1},t).to(c,{x:COL.ie.x,y:yCE(k,s),duration:.6,ease:'power3.inOut'},t);
+  }));
+  tl.to(ficha,{opacity:0,duration:.3},'+=.2');
+ }},
+
+{eyebrow:'6 · Por situaciones',title:'La misma tabla, ordenada por situación',
+ lead:'En cada situación queda un indicador del criterio 1.1, otro del 1.2 y otro del 1.3.',
+ where:'Indicadores de logro › filtro por SA',
+ build(tl){
+  const t=tabla('ie'); t.ie=[cabecera('ie'),...celdas('ie')];
+  tl.to(t.ce,{opacity:0,x:'-=140',duration:.5},.7);
+  ['sa','il','pil','ie'].forEach(id=>{
+    const [cab,...filas]=t[id];
+    tl.to(cab,{x:X2[id],duration:.8,ease:'power3.inOut'},1.2);
+    tl.to(filas,{x:X2[id],duration:.8,ease:'power3.inOut'},1.2);
+    TRIO.forEach(k=>TRIO.forEach(s=>tl.to(filas[k*3+s],{y:ySA(k,s),duration:1.2,ease:'power3.inOut'},2.3+s*.25)));
+  });
+  TRIO.forEach(s=>{
+    const marco=box('colbox','',12,ySA(0,s)-4,562,ALTO3+8,SA[s].col);
+    tl.from(marco,{opacity:0,scale:1.04,duration:.35},4.1+s*.2);
+  });
+ }},
+
+{eyebrow:'7 · Actividades',title:'Cada prueba lleva indicadores de los tres criterios',
+ lead:'Ya en la programación de aula: una prueba escrita al final de cada situación.',
+ where:'Programación de aula › Situaciones de aprendizaje › Actividades',
+ build(tl){
+  const g=porSA();
+  const cab=box('th','Actividad',XACT,TY,WACT,28,'f');
+  aparece(tl,cab,.2);
+  TRIO.forEach(s=>{
+    const act=actividad(s); gsap.set(act,{opacity:0});
+    const t=.7+s*1.5;
+    tl.set(act,{opacity:1},t+.7);
+    /* los tres indicadores de la situación entran en su prueba */
+    g.filas.filter(f=>f.s===s).forEach(f=>{
+      const viaja=celda('il',f.k,s,X2.il,ySA(f.k,s)); gsap.set(viaja,{opacity:0});
+      tl.set(viaja,{opacity:1},t+f.k*.12);
+      tl.to(viaja,{x:XACT+30+f.k*130,y:ySA(1,s),duration:.7,ease:'power3.inOut'},t+f.k*.12);
+      tl.to(viaja,{opacity:0,duration:.25},t+.95+f.k*.12);
+    });
+    tl.from(act,{scale:.9,duration:.35,ease:'back.out(3)',immediateRender:false},t+.7);
+  });
+ }},
+
+{eyebrow:'8 · Cuaderno',title:'Cada prueba es una columna',
+ lead:'Y esa columna cuenta para los tres criterios, con un factor para cada uno.',
+ where:'Actividades › Vista en el cuaderno',
+ build(tl){
+  const g=porSA();
+  const acts=TRIO.map(s=>actividad(s));
+  const frame=box('frame','',8,136,984,312,null,{opacity:0});
+  stage.insertBefore(frame,stage.querySelector('.n'));
+  const fuera=[...g.cabs,...g.filas.flatMap(f=>[f.sa,f.il])];
+  tl.to(fuera,{opacity:0,duration:.5},1);
+  tl.to(frame,{opacity:1,duration:.4},'<.2');
+  TRIO.forEach(s=>{
+    const t=1.5+s*.7, a=acts[s];
+    tl.to(a,{x:AX[s],y:146,width:AW,height:44,duration:.9,ease:'power3.inOut'},t);
+    tl.add(()=>{a.innerHTML=actCab(s);},t+.45);
+    g.filas.filter(f=>f.s===s).forEach(f=>{
+      if(f.k===0)tl.to(f.ie,{x:AX[s],y:192,width:AW,height:27,duration:.9,ease:'power3.inOut'},t+.1);
+      else tl.to(f.ie,{opacity:0,duration:.3},t);
+      tl.to(f.pil,{x:AX[s],y:FACY[f.k],width:AW,height:27,duration:.9,ease:'power3.inOut'},t+.2+f.k*.1);
+      tl.add(()=>{f.pil.innerHTML=factor(f.k,s);},t+.7+f.k*.1);
+    });
+  });
+  const nom=[box('th','Alumnado',20,281,130,28,'g')].concat(NOTAS.map((n,r)=>box('gcell',n[0],20,FILY[r],130,36)));
+  tl.from(nom,{opacity:0,x:'-=16',duration:.3,stagger:.08},'+=.1');
+  tl.from(cabCriterios(),{opacity:0,y:'-=14',duration:.4,stagger:.15},'+=.1');
+ }},
+
+{eyebrow:'9 · Calificar',title:'Tú pones una nota por prueba',
+ lead:'Tres pruebas, tres notas por alumno o alumna. Nada más.',
+ where:'En Additio o iDoceo',
+ build(tl){
+  const g=cuaderno(false);
+  tl.from(g.els.concat(g.res.flat()),{opacity:0,duration:.3},.1);
+  TRIO.forEach(s=>NOTAS.forEach((f,r)=>{
+    const n=g.notas[r][s], t=.7+s*.8+r*.2;
+    tl.add(()=>{n.textContent=f[s+1];},t);
+    tl.fromTo(n,{scale:2,opacity:0},{scale:1,opacity:1,duration:.35,ease:'back.out(2)',immediateRender:false},t);
+  }));
+ }},
+
+{eyebrow:'10 · La nota',title:'Los tres criterios se calculan solos',
+ lead:'Las mismas tres notas dan un resultado distinto en cada criterio, según sus factores.',
+ where:'Se supone un cuaderno que promedia las columnas por su factor',
+ build(tl){
+  const g=cuaderno(true);
+  const hl=box('hl','',14,FILY[0],972,36,null,{opacity:0});
+  stage.insertBefore(hl,g.els[1]);
+  tl.to(hl,{opacity:1,duration:.3},.3);
+  TRIO.forEach(k=>{
+    const suma=TRIO.map(s=>`${NOTAS[0][s+1]} × ${PIL[k][s]}`).join(' + ');
+    const form=box('result',`<small style="font-size:11.5px">Ana · (${suma}) / 100</small><strong>CE ${CE[k].cod} = ${fmt(nota(NOTAS[0],k),1)}</strong>`,
+      20+k*324,456,312,70,null,{gap:5,padding:'0 6px'});
+    const t=.7+k*1.1;
+    tl.from(form,{opacity:0,y:'+=14',duration:.4},t);
+    tl.add(()=>{g.res[0][k].textContent=fmt(nota(NOTAS[0],k),1);},t+.5);
+    tl.fromTo(g.res[0][k],{scale:1},{scale:1.2,duration:.15,yoyo:true,repeat:1,immediateRender:false},t+.5);
+  });
+  [1,2].forEach(r=>TRIO.forEach(k=>tl.add(()=>{g.res[r][k].textContent=fmt(nota(NOTAS[r],k),1);},4.1+r*.3)));
+  tl.to({},{duration:.3},4.8);
+ }},
+
+{eyebrow:'Resumen',title:'La tabla completa',
+ lead:'Cada indicador sabe de qué criterio es, en qué situación se trabaja y en qué prueba se evalúa.',
+ build(tl){
+  [...ORDEN,'act'].forEach((id,k)=>{
+    tl.from([cabecera(id),...celdas(id)],{opacity:0,y:'+=26',duration:.4,stagger:.02,ease:'power3.out'},.2+k*.3);
+  });
+  const again=box('btn','Volver a empezar',765,22,215,36,null,{fontSize:15});
+  again.dataset.action='restart';
+  tl.from(again,{opacity:0,duration:.4},'+=.2');
+ }}
+]);
+</script>
+</body>
+</html>

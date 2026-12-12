@@ -369,3 +369,4 @@ Formato: `AAAA-MM-DD — qué se hizo (commit si aplica)`.
 - 2026-12-13 — Actividades: los tres cuadros pasan a pestañas horizontales, como en el resto de la app.
 - 2026-12-13 — Jerarquía visual unificada en toda la app (título de página, pestañas principales y secundarias, selector de SA sin banda). Título añadido en Diseño y en Ayuda.
 - 2026-12-13 — Situaciones de aprendizaje (aula): un solo selector de SA, grande y encima de las pestañas «Descripción SA» y «Actividades»; fuera el título repetido de la descripción.
+- 2026-12-13 — Tutorial 2 «Con situaciones de aprendizaje»: 3 criterios × 3 SA = 9 indicadores (todo prueba escrita), la tabla se reordena por SA, una prueba por SA con un indicador de cada criterio y una sola nota por prueba que alimenta los tres criterios. Revisado con capturas de cada escena.
