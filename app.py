@@ -85,18 +85,13 @@ st.markdown(
         margin-bottom: 0.5rem;
     }
     /* Tarjeta: bloque plata liso, sin borde ni esquinas; el título, en versalitas. */
-    .panel-card {
-        border-radius: 0;
-        padding: 0.9rem 1.2rem 1rem;
-        background: var(--c-plata);
-        color: #333333;
-    }
+    /* JERARQUÍA (igual en toda la app, de más a menos):
+       1 título de página (.panel-card) · 2 pestañas principales ·
+       3 selector de contexto (st-key-pasel_) · 4 pestañas secundarias
+       (unas pestañas dentro de otras). */
     .panel-card h3 {
-        color: var(--c-tinta);
-        font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;
-        margin: 0 0 0.5rem 0; padding: 0;
+        font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: var(--c-tinta);
     }
-    .panel-card p:last-child { margin-bottom: 0; }
     /* Cabecera de bloque dentro de una pestaña con varios apartados apilados. */
     .block-head {
         font-size: 1.12rem;
@@ -241,6 +236,19 @@ st.markdown(
     [data-testid="stTabs"] [data-baseweb="tab-border"] { display: none !important; }
     [data-testid="stTabs"] [role="tablist"]::after,
     [data-testid="stTabs"] [role="tablist"]::before { display: none !important; }
+    /* Principales: grandes, a todo lo ancho, con línea gruesa. */
+    [data-testid="stTabs"] [role="tablist"] { width: 100%; border-bottom-width: 2px; }
+    [data-testid="stTabs"] [role="tab"] { border-bottom-width: 3px !important; margin-bottom: -2px; }
+    [data-testid="stTabs"] [role="tab"] p { font-size: 1rem; font-weight: 600; }
+    [data-testid="stTabs"] [role="tab"][aria-selected="true"] p { font-weight: 700; }
+    /* Secundarias (dentro de otras): pequeñas, sin fondo, solo subrayadas. */
+    [data-testid="stTabs"] [data-testid="stTabs"] [role="tablist"] {
+        width: fit-content; border-bottom-width: 1px; margin-bottom: 0.6rem; }
+    [data-testid="stTabs"] [data-testid="stTabs"] [role="tab"] {
+        padding: 0.2rem 0.6rem !important; border-bottom-width: 2px !important; margin-bottom: -1px; }
+    [data-testid="stTabs"] [data-testid="stTabs"] [role="tab"] p { font-size: 0.84rem; font-weight: 500; }
+    [data-testid="stTabs"] [data-testid="stTabs"] [role="tab"][aria-selected="true"] { background: transparent; }
+    [data-testid="stTabs"] [data-testid="stTabs"] [role="tab"][aria-selected="true"] p { font-weight: 700; }
     .mini-label {
         font-size: 0.8rem;
         font-weight: 600;
@@ -304,7 +312,7 @@ st.markdown(
     /* ── Programación de aula: secciones, resumen de la SA y actividades.
        Grises con contraste ≥ 4,5:1 sobre blanco; el estado nunca va solo por
        color (siempre con texto). */
-    .panel-card { margin-bottom: 0.9rem; }
+    .panel-card { margin: 0.2rem 0 0.5rem 0; }
     .panel-card h3 { margin: 0 !important; padding: 0 !important; }
     .pa-sec {
         display: flex; align-items: baseline; gap: 0.5rem;
@@ -326,23 +334,10 @@ st.markdown(
     .pa-tag.ok { background: #e3f3e6; color: #1e6b34; border-color: #9fd0a9; }
     .pa-tag.info { background: var(--c-plata); color: #556170; border-color: var(--c-linea); }
     /* Selector de situación de aprendizaje (Descripción SA y Actividades):
-       banda azul, es la selección principal de la pestaña. */
-    [class*="st-key-pasel_"] {
-        background: var(--c-plata); border: 1px solid var(--c-linea);
-        border-radius: 4px; padding: 0.55rem 0.9rem 0.75rem; margin-bottom: 0.2rem;
-    }
-    [class*="st-key-pasel_"] label p {
-        color: #556170 !important; font-size: 0.74rem !important; font-weight: 700 !important;
-        text-transform: uppercase; letter-spacing: 0.1em;
-    }
-    [class*="st-key-pasel_"] [data-testid="stSelectbox"] [role="group"] {
-        background: #fff !important; border: 1px solid var(--c-linea) !important;
-        border-radius: 4px !important;
-    }
-    [class*="st-key-pasel_"] [data-testid="stSelectbox"] input {
-        font-size: 1.05rem !important; font-weight: 700 !important; color: var(--c-tinta) !important;
-        background: transparent !important;
-    }
+       contexto de la pestaña; discreto y estrecho, por debajo de las pestañas. */
+    [class*="st-key-pasel_"] { max-width: 30rem; margin-bottom: 0.2rem; }
+    [class*="st-key-pasel_"] label p { color: #556170; font-size: 0.8rem; font-weight: 600; }
+    [class*="st-key-pasel_"] [data-testid="stSelectbox"] input { font-weight: 600; }
     /* Botones de toda la app: del ancho de su texto (no estirados a toda la
        columna, aunque lleven use_container_width), 36 px de alto y texto
        legible en negrita media. No toca los botones de solo icono (tertiary). */
@@ -1550,6 +1545,7 @@ with dl_box:
 
 # PÁGINA: DISEÑO DE LA PROGRAMACIÓN
 if page == "Diseño de la programación":
+    st.markdown('<div class="panel-card"><h3>Diseño de la programación</h3></div>', unsafe_allow_html=True)
     COLS = SA_COLS
 
     if not _hay_proyecto():
@@ -2827,10 +2823,12 @@ elif page == "doc_didactica":
 elif page == "ayuda_tutorial":
     from ui import tutorial as ui_tutorial
 
+    st.markdown('<div class="panel-card"><h3>Tutorial</h3></div>', unsafe_allow_html=True)
     ui_tutorial.pintar()
 
 # PÁGINA: AYUDA › DOCUMENTACIÓN (no necesita proyecto). Los textos están en docs/.
 elif page == "ayuda_doc":
     from ui import ayuda as ui_ayuda
 
+    st.markdown('<div class="panel-card"><h3>Documentación</h3></div>', unsafe_allow_html=True)
     ui_ayuda.pintar()

@@ -189,6 +189,9 @@ El archivo se **reescribe entero** con el esquema actual, así que un proyecto a
 ### Textos en pantalla
 **Sin explicaciones ni «ayuditas»** (petición del usuario, 2026-12-12): nada de descripciones de página, líneas grises bajo títulos o tablas, ni `help=` explicativos. Solo títulos, etiquetas y avisos de estado cortos (faltan datos, pulsa Actualizar). Lo explicativo va en `docs/` (Ayuda). Los `help` de los botones de solo icono sí se quedan (son su nombre). El campo `ayuda` de `tools/redaccion.py` y `CAMPOS` de familias ya no se enseña.
 
+### Estética y jerarquía (norma del usuario, 2026-12-13)
+**Todo cambio estético se aplica a toda la app**, salvo que el usuario diga otra cosa. Jerarquía, de más a menos: (1) título de página (`.panel-card h3`, todas las páginas) · (2) pestañas principales (grandes, fondo `--c-sel`, línea gruesa) · (3) selector de contexto (`st-key-pasel_`, estrecho y discreto) · (4) pestañas secundarias, es decir, anidadas (pequeñas, solo subrayadas). Los estilos van en el CSS general de `app.py`, no en una página suelta.
+
 ### Apartados plegables
 Un subapartado nuevo se mete en `with plegable("clave_unica", titulo(...))` (`ui/plegable.py`). No usar `if abierto:` para saltarse el cuerpo: en Diseño otras pestañas usan sus variables y los widgets no pintados pierden su estado.
 
@@ -364,3 +367,4 @@ Formato: `AAAA-MM-DD — qué se hizo (commit si aplica)`.
 - 2026-12-13 — `curriculo.db`: contenidos de 122 materias actualizados desde los Excel de revisión (`Descargas/Revision_Curriculo`), todos ya como `A.x.x` (4593 → 4573). Sin tocar Tecnología e Ingeniería I y II (sus Excel traen la lista del decreto, no la del centro). Ningún proyecto de la carpeta usa códigos que hayan desaparecido. Pendiente: push, y cargar criterios y competencias cuando se corrijan.
 - 2026-12-13 — Actividades: delante de cada IL elegido (y en la cabecera de su bloque del cuadro 2) dos cuadritos con el agente evaluador y el criterio de calificación (`AGENTES` y `CALIFICACION` en `ui/actividades.py`), leyenda discreta bajo «Añadir actividad» y aviso no bloqueante si no coinciden dentro de una actividad. En las etiquetas del `multiselect` van por CSS (`::before` y `::after` de la etiqueta, por posición).
 - 2026-12-13 — Actividades: los tres cuadros pasan a pestañas horizontales, como en el resto de la app.
+- 2026-12-13 — Jerarquía visual unificada en toda la app (título de página, pestañas principales y secundarias, selector de SA sin banda). Título añadido en Diseño y en Ayuda.
