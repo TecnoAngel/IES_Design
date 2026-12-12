@@ -45,7 +45,7 @@ from tools.programacion_aula_editor import (
 
 # Anchos relativos de las columnas de cada cuadro (st.columns).
 #                     código  nombre  borrar  instr. IL           % prog  % SA
-ANCHOS_ACTIVIDADES = [0.55,   3.0,    0.45,   2.0, 3.8,         1.0,    1.0]
+ANCHOS_ACTIVIDADES = [0.55,   2.3,    0.45,   1.8, 4.7,         1.0,    1.0]
 #               actividad  peso  %    % prog  % SA  factor
 ANCHOS_PESOS = [4.4,       1.2,  1.0, 1.0,    1.0,  1.0]
 
@@ -59,6 +59,21 @@ TONOS = [
     ("#EEE7F7", "#F7F3FB", "#B9A3DB", "#553A80"),
     ("#FBF3D5", "#FDFAEC", "#E2C766", "#6E5A10"),
 ]
+
+# Cuadritos de cada indicador: agente evaluador (AE, fondo oscuro) y criterio
+# de calificación (CC, fondo claro). Valor del catálogo → (letras, nombre, color
+# de fondo, color de letra). Un valor que no esté aquí sale en gris.
+AGENTES = {
+    "HE": ("HE", "Heteroevaluación", "#2A557F", "#fff"),
+    "CO": ("CO", "Coevaluación", "#2E6640", "#fff"),
+    "AEV": ("AEV", "Autoevaluación", "#8A4A1C", "#fff"),
+}
+CALIFICACION = {
+    "Rúbrica": ("RU", "Rúbrica", "#D9CCF0", "#3D2766"),
+    "Lista de cotejo": ("LC", "Lista de cotejo", "#F4DC8E", "#4F3F00"),
+    "Escala de puntos": ("EP", "Escala de puntos", "#BFE3E0", "#0F4A46"),
+    "Baremación": ("BA", "Baremación", "#F5C6CF", "#701F30"),
+}
 
 # Estilos propios de esta pestaña (las etiquetas .pa-tag y la tabla .cuad del
 # cuaderno están en el CSS general de app.py). Streamlit pone a cada
@@ -143,6 +158,16 @@ details:not([open]) > .act-il-cab .act-il-txt { overflow: hidden; text-overflow:
     flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     color: #17212E !important; cursor: help; }
 [class*="st-key-paact_ils_"] [data-tag] * { color: #17212E !important; }
+/* Cuadritos AE / CC: dentro de la etiqueta van con ::before (su texto y color
+   los pone _css_marcas); sueltos, con la clase .act-marca. */
+[class*="st-key-paact_ils_"] [data-tag]::before, [class*="st-key-paact_ils_"] [data-tag] > span::before,
+.act-marca {
+    display: inline-block; flex: none; align-self: center; min-width: 2.1rem; text-align: center;
+    border-radius: 3px; padding: 0 0.25rem; margin-right: 0.3rem;
+    font-size: 0.7rem; font-weight: 700; line-height: 1.25rem; }
+[class*="st-key-paact_ils_"] [data-tag]::before { margin: 0 0 0 0.2rem; }
+.act-leyenda { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.8rem; color: #2B3745;
+               margin: 0 0 0.2rem 0; }
 </style>
 """
 
@@ -181,6 +206,43 @@ def _titulo(n: int, texto: str) -> str:
     """Título de un cuadro: número en un círculo y título."""
     return (f'<div class="act-titulo" role="heading" aria-level="3"><span class="act-n">{n}</span>'
             f'<span class="act-t">{escape(texto)}</span></div>')
+
+
+def _marca(catalogo: dict, valor) -> tuple[str, str, str, str]:
+    """(letras, nombre, fondo, letra) del cuadrito de un AE o un CC."""
+    valor = str(valor or "")
+    if not valor:
+        return ("—", "sin asignar", "#E3E7EC", "#556170")
+    return catalogo.get(valor, (valor[:2].upper(), valor, "#C9D1DB", "#17212E"))
+
+
+def _cuadrito(catalogo: dict, valor) -> str:
+    letras, nombre, fondo, tinta = _marca(catalogo, valor)
+    return (f'<span class="act-marca" title="{escape(nombre)}" '
+            f'style="background:{fondo};color:{tinta}">{escape(letras)}</span>')
+
+
+def _css_marcas(aid: int, elegidos: list[str], il_info: dict) -> str:
+    """CSS que pone delante de cada etiqueta del selector sus dos cuadritos.
+    Las etiquetas son solo texto, así que van como ::before, por posición."""
+    reglas = []
+    for n, il in enumerate(elegidos, 1):
+        tag = f".st-key-paact_ils_{aid} span[data-tag]:nth-of-type({n})"
+        for sel, catalogo, campo in ((f"{tag}::before", AGENTES, "AE"),
+                                     (f"{tag} > span:first-of-type::before", CALIFICACION, "CC")):
+            letras, _nombre, fondo, tinta = _marca(catalogo, il_info.get(il, {}).get(campo))
+            letras = letras.replace("\\", "").replace('"', "")
+            reglas.append(f'{sel} {{ content: "{letras}"; background: {fondo}; color: {tinta} !important; }}')
+    return "".join(reglas)
+
+
+def _leyenda() -> str:
+    def grupo(titulo, catalogo):
+        return f"<span><b>{titulo}:</b> " + " ".join(
+            f"{_cuadrito(catalogo, v)}{escape(m[1])}&nbsp;" for v, m in catalogo.items()) + "</span>"
+
+    return ('<div class="act-leyenda">' + grupo("Agente", AGENTES)
+            + grupo("Calificación", CALIFICACION) + "</div>")
 
 
 def _instrumentos_sa(d: dict) -> list[str]:
@@ -341,6 +403,10 @@ def _cuadro_actividades(d: dict) -> None:
         texto = str(il_info.get(il, {}).get("DIL") or "")
         return f"{il} · {texto}" if texto else il
 
+    _html(_leyenda())
+    _html("<style>" + "".join(
+        _css_marcas(a["id"], [e["IL"] for e in a.get("ils", [])], il_info) for a in d["acts_sa"]
+    ) + "</style>")
     _cabecera(1, ANCHOS_ACTIVIDADES,
               ["", "Actividad", "", "Instrumento", "Indicador de logro",
                "% prog.", "% SA"], desde_num=5)
@@ -382,6 +448,14 @@ def _cuadro_actividades(d: dict) -> None:
                 label_visibility="collapsed",
                 on_change=_al_cambiar_actividad, args=(aid, il_info),
             )
+            # Aviso (no obliga a nada) si sus indicadores no coinciden
+            distintos = [
+                nombre for campo, nombre in (("AE", "agente evaluador"), ("CC", "criterio de calificación"))
+                if len({str(il_info.get(il, {}).get(campo) or "") for il in elegidos}) > 1
+            ]
+            if distintos:
+                c_il.markdown(f'<span class="pa-tag warn">No coincide el {" ni el ".join(distintos)}</span>',
+                              unsafe_allow_html=True)
             if elegidos:
                 # Con indicadores, el instrumento es el de ellos (solo se muestra).
                 _celda(c_ie, _instrumento(a.get("IE")))
@@ -471,7 +545,8 @@ def _contenido_pesos(d: dict) -> None:
             _html(f'<details><summary class="act-il-cab">'
                   f'<span class="act-il">{escape(il)}</span>'
                   f'<span class="act-il-txt">{escape(str(r.get("DIL") or ""))}</span>'
-                  f'<span class="act-il-ie">{aviso} {_instrumento(r.get("IE"))}</span>'
+                  f'<span class="act-il-ie">{aviso} {_cuadrito(AGENTES, r.get("AE"))}'
+                  f'{_cuadrito(CALIFICACION, r.get("CC"))}{_instrumento(r.get("IE"))}</span>'
                   f'</summary></details>')
 
             for a, enlace in enlaces:

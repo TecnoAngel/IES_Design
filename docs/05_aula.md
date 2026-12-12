@@ -24,6 +24,17 @@ Antes, los indicadores de logro tienen que tener asignados su **situación** y s
 
 Para cambiar el instrumento de una actividad, quita antes sus indicadores.
 
+Delante de cada indicador elegido hay dos cuadritos:
+
+| Agente evaluador | Criterio de calificación |
+|---|---|
+| **HE** heteroevaluación | **RU** rúbrica |
+| **CO** coevaluación | **LC** lista de cotejo |
+| **AEV** autoevaluación | **EP** escala de puntos |
+| **—** sin asignar | **BA** baremación |
+
+Si los indicadores de una actividad no coinciden en alguno de los dos, sale un aviso. Es solo informativo: se puede dejar así. Los dos datos se asignan en **Diseño › Indicadores de logro**.
+
 **2 · Peso de cada actividad en su indicador**
 
 Solo hace falta cuando un indicador está en varias actividades. Los pesos son proporcionales: 2 y 1 reparten 66,67 % y 33,33 %. Si prefieres porcentajes, pon pesos que sumen 100.
