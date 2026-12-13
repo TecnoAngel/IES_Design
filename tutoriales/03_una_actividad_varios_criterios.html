@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Una actividad, varios criterios</title>
+<link rel="stylesheet" href="motor.css">
+</head>
+<body>
+<!-- Caso 3: una actividad recoge indicadores de criterios distintos y se califica
+     de dos formas (una nota o una rúbrica). En pantalla solo títulos y etiquetas,
+     sin explicaciones: se cuenta de palabra. El motor está en motor.js. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="motor.js"></script>
+<script>
+/* ---------- Datos del ejemplo ---------- */
+const IL=[
+  {ce:'2.1',cod:'IL 2.1.1',txt:'Diseña la estructura',  pil:1,col:'a'},
+  {ce:'3.1',cod:'IL 3.1.1',txt:'Construye la maqueta',  pil:2,col:'b'},
+  {ce:'2.3',cod:'IL 2.3.1',txt:'Documenta el proceso',  pil:1,col:'c'}];
+const TRIO=[0,1,2];
+const ALUM=['Ana','Bruno','Carla'];
+const UNA=[7,6,9];                          /* opción 1: nota de la actividad */
+const RUB=[[6,10,8],[8,6,4],[10,8,10]];     /* opción 2: [alumno][indicador]  */
+const NIVELES=[['Inicial',4],['Básico',6],['Notable',8],['Excelente',10]];
+const ACT='<b>A1 · Maqueta de un puente</b>';
+
+/* ---------- Tabla de indicadores ---------- */
+const FY=[196,268,340], FH=64;
+const cabeceras=()=>[box('th','Criterio',20,152,130,30,'g'),box('th','Indicador de logro',160,152,330,30,'g'),box('th','Peso',500,152,80,30,'d')];
+const fila=i=>[
+  box('cel',`<b>CE ${IL[i].ce}</b>`,20,FY[i],130,FH,IL[i].col),
+  box('cel',`<b style="font-size:15px">${IL[i].cod}</b>${IL[i].txt}`,160,FY[i],330,FH,IL[i].col,{gap:3}),
+  box('cel',`<strong style="font-size:24px">${IL[i].pil}</strong>`,500,FY[i],80,FH,IL[i].col)];
+const actividad=()=>box('cel',`${ACT}<small>SA 2 · Estructuras</small>`,660,196,320,208,'f',{gap:10});
+
+/* ---------- Cuaderno, opción 1: una columna ---------- */
+const RX=[500,662,824], RW=156, FILY=[316,362,408];
+const factor=i=>`CE ${IL[i].ce} × ${IL[i].pil}`;
+function cuaderno1(){
+  const marco=box('frame','',8,138,984,320);
+  const cab=[box('th','Alumnado',20,274,150,30,'g'),box('cel',ACT,190,148,280,54,'f')];
+  TRIO.forEach(i=>cab.push(box('cel',factor(i),190,208+i*34,280,30,IL[i].col,{fontSize:15,borderRadius:10})));
+  TRIO.forEach(i=>cab.push(box('cel',`<b>CE ${IL[i].ce}</b>`,RX[i],148,RW,158,IL[i].col)));
+  const nom=ALUM.map((a,r)=>box('gcell',a,20,FILY[r],150,40));
+  return {marco,els:[...cab,...nom]};
+}
+/* ---------- Cuaderno, opción 2: una columna por criterio ---------- */
+function cabRubrica(){
+  return [box('th','Alumnado',20,226,150,30,'g'),
+    ...TRIO.map(i=>box('cel',`<b>CE ${IL[i].ce}</b><small>${IL[i].cod} × ${IL[i].pil}</small>`,190+i*264,162,252,94,IL[i].col)),
+    ...ALUM.map((a,r)=>box('gcell',a,20,276+r*54,150,44))];
+}
+
+/* ---------- Rúbrica ---------- */
+const NX=k=>330+k*128, NW=120;
+function rubrica(){
+  const cab=[box('th','Indicador de logro',20,152,300,30,'g'),box('th','Peso',854,152,126,30,'d'),
+    ...NIVELES.map((n,k)=>box('th',`${n[0]} · ${n[1]}`,NX(k),152,NW,30,'f',{fontSize:12,letterSpacing:0}))];
+  const filas=TRIO.map(i=>({
+    il:box('cel',`<b style="font-size:15px">${IL[i].cod} → CE ${IL[i].ce}</b>${IL[i].txt}`,20,FY[i],300,FH,IL[i].col,{gap:3}),
+    niv:NIVELES.map((n,k)=>box('slot','',NX(k),FY[i],NW,FH)),
+    pil:box('cel',`<strong style="font-size:24px">${IL[i].pil}</strong>`,854,FY[i],126,FH,IL[i].col)}));
+  return {cab,filas,todo:[...cab,...filas.flatMap(f=>[f.il,...f.niv,f.pil])]};
+}
+const marca=(i,v)=>{
+  const k=NIVELES.findIndex(n=>n[1]===v);
+  return box('cel',`<strong style="font-size:26px">${v}</strong>`,NX(k),FY[i],NW,FH,IL[i].col);
+};
+const entra=(tl,el,at)=>tl.fromTo(el,{scale:1.8,opacity:0},{scale:1,opacity:1,duration:.35,ease:'back.out(2)',immediateRender:false},at);
+
+/* ---------- Escenas ---------- */
+iniciar([
+{eyebrow:'Introducción',title:'Una actividad, varios criterios',lead:'',
+ build(tl){
+  const t=[...cabeceras(),...TRIO.flatMap(fila),actividad()];
+  tl.from(t,{opacity:0,y:'-=60',rotation:gsap.utils.random(-5,5),duration:.5,stagger:.05,ease:'back.out(1.4)'},.15);
+ }},
+
+{eyebrow:'1 · Indicadores',title:'Indicadores de distintos criterios',lead:'',
+ where:'Diseño de la programación › Indicadores de logro',
+ build(tl){
+  const cab=cabeceras();
+  tl.from(cab,{opacity:0,y:'-=14',duration:.35,stagger:.08},.2);
+  TRIO.forEach(i=>tl.from(fila(i),{opacity:0,x:'-=60',duration:.45,stagger:.08,ease:'back.out(1.5)'},.6+i*.5));
+ }},
+
+{eyebrow:'2 · Actividad',title:'Se juntan en una actividad',lead:'',
+ where:'Programación de aula › Situaciones de aprendizaje › Actividades',
+ build(tl){
+  cabeceras(); const filas=TRIO.map(fila);
+  const act=actividad();
+  tl.from(act,{opacity:0,scale:.85,duration:.5,ease:'back.out(1.6)'},.4);
+  TRIO.forEach(i=>{
+    const copia=box('cel',`<b>${IL[i].cod}</b>`,160,FY[i],330,FH,IL[i].col); gsap.set(copia,{opacity:0});
+    const t=1.2+i*.4;
+    tl.set(copia,{opacity:1},t).to(copia,{x:760,y:266,width:120,duration:.8,ease:'power3.inOut'},t)
+      .to(copia,{opacity:0,scale:.4,duration:.25},t+.8);
+  });
+  tl.to(act,{scale:1.05,duration:.18,yoyo:true,repeat:1},'-=.1');
+ }},
+
+{eyebrow:'3 · Calificar',title:'Dos formas de calificarla',lead:'',
+ build(tl){
+  const a=[box('frame','',60,160,420,300),box('th','Opción 1 · Una nota',130,182,280,32,'e'),
+    box('cel',ACT,110,240,320,56,'f'),box('cel','<strong style="font-size:64px">7</strong>',190,320,160,110,'g')];
+  const b=[box('frame','',520,160,420,300),box('th','Opción 2 · Rúbrica',590,182,280,32,'f'),
+    ...TRIO.flatMap(i=>[box('cel',IL[i].cod,550,240+i*66,160,54,IL[i].col,{fontSize:15}),
+      ...TRIO.map(k=>box('slot','',720+k*66,240+i*66,60,54))])];
+  tl.from(a,{opacity:0,y:'+=30',duration:.4,stagger:.08},.3).from(b,{opacity:0,y:'+=30',duration:.4,stagger:.03},'+=.4');
+ }},
+
+{eyebrow:'Opción 1',title:'Una columna, una nota',lead:'',
+ where:'En Additio o iDoceo',
+ build(tl){
+  const g=cuaderno1();
+  tl.from([g.marco,...g.els],{opacity:0,duration:.3},.1);
+  ALUM.forEach((a,r)=>{
+    const n=box('gcell num',UNA[r],190,FILY[r],280,40);
+    entra(tl,n,.8+r*.4);
+  });
+ }},
+
+{eyebrow:'Opción 1',title:'La nota llega a cada criterio',lead:'',
+ where:'En Additio o iDoceo',
+ build(tl){
+  const g=cuaderno1();
+  ALUM.forEach((a,r)=>box('gcell num',UNA[r],190,FILY[r],280,40));
+  tl.from(g.els,{opacity:0,duration:.01},0);
+  ALUM.forEach((a,r)=>TRIO.forEach(i=>{
+    const n=box('gcell res',UNA[r],190+120,FILY[r],60,40,IL[i].col); gsap.set(n,{opacity:0});
+    const t=.6+r*.7+i*.1;
+    tl.set(n,{opacity:1},t).to(n,{x:RX[i],width:RW,duration:.8,ease:'power3.inOut'},t);
+  }));
+ }},
+
+{eyebrow:'Opción 2',title:'Una fila por indicador',lead:'',
+ where:'Rúbrica de la actividad en Additio o iDoceo',
+ build(tl){
+  const g=rubrica();
+  tl.from(g.cab,{opacity:0,y:'-=14',duration:.35,stagger:.05},.2);
+  g.filas.forEach((f,i)=>tl.from([f.il,...f.niv,f.pil],{opacity:0,x:'-=40',duration:.4,stagger:.04},.7+i*.45));
+  const t=box('cap',ACT.replace(/<\/?b>/g,''),20,430,960,20,null,{textAlign:'center'});
+  tl.from(t,{opacity:0,duration:.3},'+=.1');
+ }},
+
+{eyebrow:'Opción 2',title:'Se evalúa cada fila',lead:'',
+ where:'Rúbrica de la actividad en Additio o iDoceo',
+ build(tl){
+  rubrica();
+  const quien=box('result','<strong>Ana</strong>',420,438,160,50);
+  tl.from(quien,{opacity:0,duration:.3},.2);
+  TRIO.forEach(i=>entra(tl,marca(i,RUB[0][i]),.8+i*.8));
+ }},
+
+{eyebrow:'Opción 2',title:'Cada criterio recibe su nota',lead:'',
+ where:'En Additio o iDoceo',
+ build(tl){
+  const g=rubrica();
+  const marcas=TRIO.map(i=>marca(i,RUB[0][i]));
+  const frame=box('frame','',8,148,984,296,null,{opacity:0});
+  stage.insertBefore(frame,stage.querySelector('.n'));
+  tl.to(g.todo,{opacity:0,duration:.5},.8).to(frame,{opacity:1,duration:.4},'<.2');
+  marcas.forEach((m,i)=>tl.to(m,{x:190+i*264,y:276,width:252,height:44,duration:.9,ease:'power3.inOut'},1.2+i*.2));
+  const cab=cabRubrica();
+  tl.from(cab,{opacity:0,duration:.35,stagger:.04},1.7);
+  [1,2].forEach(r=>TRIO.forEach(i=>{
+    const n=box('cel',`<strong style="font-size:26px">${RUB[r][i]}</strong>`,190+i*264,276+r*54,252,44,IL[i].col);
+    entra(tl,n,2.9+r*.3+i*.1);
+  }));
+ }},
+
+{eyebrow:'Resumen',title:'La misma actividad, dos formas',lead:'',
+ build(tl){
+  const bloque=(x,titulo,col,notas)=>{
+    const els=[box('frame','',x,146,472,290),box('th',titulo,x+96,162,280,30,col),
+      ...TRIO.map(i=>box('cel',`<b style="font-size:16px">CE ${IL[i].ce}</b>`,x+128+i*112,208,104,40,IL[i].col))];
+    ALUM.forEach((a,r)=>{
+      els.push(box('gcell',a,x+12,262+r*54,110,44));
+      TRIO.forEach(i=>els.push(box('gcell res',notas(r,i),x+128+i*112,262+r*54,104,44,IL[i].col)));
+    });
+    return els;
+  };
+  tl.from(bloque(20,'Opción 1 · Una nota','e',r=>UNA[r]),{opacity:0,y:'+=20',duration:.35,stagger:.03},.2);
+  tl.from(bloque(508,'Opción 2 · Rúbrica','f',(r,i)=>RUB[r][i]),{opacity:0,y:'+=20',duration:.35,stagger:.03},'+=.3');
+  const again=box('btn','Volver a empezar',390,462,220,46);
+  again.dataset.action='restart';
+  tl.from(again,{opacity:0,duration:.4},'+=.2');
+ }}
+]);
+</script>
+</body>
+</html>

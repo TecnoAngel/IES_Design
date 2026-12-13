@@ -20,7 +20,7 @@ Al pie del menú de la izquierda se indica de dónde se ha tomado el currículo.
 5. **Generación de documentos**: los Word.
 6. **Guardar proyecto**, siempre antes de cerrar.
 
-> En **Ayuda › Tutorial** hay dos animaciones: un criterio de evaluación hasta la nota del cuaderno, y tres criterios repartidos en tres situaciones de aprendizaje.
+> En **Ayuda › Tutorial** hay tres animaciones: un criterio de evaluación hasta la nota del cuaderno, tres criterios repartidos en tres situaciones de aprendizaje, y una actividad con indicadores de varios criterios (con una nota o con rúbrica).
 
 ## El menú
 
