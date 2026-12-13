@@ -45,6 +45,9 @@ La materia se enlaza con el currículo por `meta.materia_id`.
 
 **`config(clave, valor)`** — `horas_previstas_1..3`, `fecha_ini_1..3` y `fecha_fin_1..3` (ISO, vacío si no hay),
 `horas_dia_0..4` (lunes a viernes), `festivo_local` (ISO).
+`ajuste` (opcional, solo si hay algo): restricciones de «Ajuste de pesos» en JSON,
+`{"variables": "ambos"|"p"|"pil", "minimo": 20, "restricciones": [{"col", "modo": "exacta"|"aprox", "objetivos": {opción: %}}]}`;
+`col` = `col:IE|CC|AE|SA|COMP|CE`, `cat:<id de categoría>` o `horas`.
 
 **`situaciones(numero PK, ev, titulo, horas, orden)`** — situaciones de aprendizaje (SA). `numero` es el nº de la SA.
 La tabla de SA **manda** dentro del proyecto (título y trimestre de la programación de aula salen de aquí).

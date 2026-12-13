@@ -345,6 +345,10 @@ st.markdown(
         font-size: 1.2rem !important; font-weight: 700 !important; color: var(--c-tinta) !important;
         background: transparent !important;
     }
+    /* Dato de la SA elegida, bajo su selector: acompaña, no compite con él. */
+    .pasel-info { font-size: 0.95rem; color: #556170; margin: 0 0 0.3rem 0; }
+    .pasel-info b { color: var(--c-tinta); font-size: 1.05rem; }
+    [class*="st-key-pasel_"] [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
     /* Botones de toda la app: del ancho de su texto (no estirados a toda la
        columna, aunque lleven use_container_width), 36 px de alto y texto
        legible en negrita media. No toca los botones de solo icono (tertiary). */
@@ -2552,6 +2556,13 @@ elif page in ("aula_datos", "aula_sa", "doc_aula"):
                     "Situación de aprendizaje", _nums_sa,
                     format_func=lambda n: _lbl.get(n, str(n)), key="pa_sa_sel",
                     on_change=lambda: ss.__setitem__("pa_sa_actual", ss.pa_sa_sel),
+                )
+                # Las horas (HSA) de la tabla de SA son sus sesiones.
+                _h = next((r.get("HSA") for r in _sa_filas() if r.get("SA") == sa_sel), None)
+                _h = "—" if _h is None or pd.isna(_h) else f"{float(_h):g}".replace(".", ",")
+                st.markdown(
+                    f'<div class="pasel-info">Sesiones programadas: <b>{_h}</b></div>',
+                    unsafe_allow_html=True,
                 )
             ss.pa_sa_actual = sa_sel
             _tab_pasa, _tab_pact = _pestanas(

@@ -71,25 +71,34 @@ puedes revisarlo a mano o aplicar los arreglos automáticos.
   calcula P y PIL. Tú decides si los cargas.
 - **Distribución CE × SA**: matriz de pesos por criterio y situación,
   comparada con el reparto de horas.
-- **Peso final por instrumento**: tabla y gráfico del peso acumulado de cada
-  instrumento de evaluación.
+- **Gráficos y distribuciones**: peso acumulado por cualquier columna o categoría
+  (instrumento, agente, situación, competencia…) con su gráfica, y tabla resumen
+  por los niveles que elijas.
 
 ### Contenidos
 
 Contenidos de la materia (con su bloque) y transversales de la etapa, marcados
 en verde si ya están asignados a algún indicador y en rojo si no.
 
+### Redacción y programación didáctica
+
+- **Redacción**: un apartado por capítulo (portada, a–ñ y anexos) con textos
+  propuestos, tablas propias, tablas y gráficas calculadas a partir de la
+  programación y párrafos añadidos.
+- **Generar programación didáctica (Word)** con la plantilla por defecto
+  (`templates/programacion_didactica_template.docx`) o con una propia.
+
 ### Programación de aula
 
 - **Datos generales** del grupo.
 - **Actividades por situación de aprendizaje** (código en `ui/actividades.py`):
-  se elige la SA y aparecen tres cuadros. En el primero, una fila por actividad:
+  se elige la SA (debajo se ven sus sesiones programadas) y hay tres pestañas. En la primera, una fila por actividad:
   nombre, indicador de logro que evalúa (pueden ser varios con el mismo
   instrumento), instrumento y su valor sobre la programación y sobre la SA; una
-  SA sin actividades empieza vacía y avisa de los indicadores que aún no están en ninguna actividad. En el
-  segundo, el peso de cada actividad dentro de cada indicador (solo se escribe
+  SA sin actividades empieza vacía y avisa de los indicadores que aún no están en ninguna actividad. En la
+  segunda, el peso de cada actividad dentro de cada indicador (solo se escribe
   el peso; el %, los valores y el factor para iDoceo/Additio se calculan
-  solos). En el tercero, la vista de las columnas en el cuaderno.
+  solos). En la tercera, la vista de las columnas en el cuaderno.
 - **Generar programación de aula (Word)** con la plantilla por defecto
   (`templates/programacion_aula_template.docx`) o con una propia.
 
