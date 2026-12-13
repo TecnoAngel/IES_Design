@@ -1952,7 +1952,10 @@ if page == "Diseño de la programación":
             return {
                 "CAT": _cat,
                 "CE": "" if pd.isna(r.get("CE")) else str(r.get("CE")).strip(),
-                "CED": "", "IL": "",
+                "CED": "",
+                # el número que se ve en la rejilla (lo enseña la ventana de
+                # ticks); il_recompute lo vuelve a calcular al consolidar
+                "IL": "" if pd.isna(r.get("IL")) else str(r.get("IL") or "").strip(),
                 "PIL": None if r.get("PIL") in (None, "") or pd.isna(r.get("PIL")) else float(r.get("PIL")),
                 "DIL": "" if pd.isna(r.get("DIL")) else str(r.get("DIL")),
                 "DO": "" if pd.isna(r.get("DO")) else str(r.get("DO")),
